@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hybrid 2B — 온디바이스 AI</title>
+<meta name="description" content="Parallel Hybrid 2B 모델을 iPhone/브라우저에서 온디바이스로 실행하는 Chat/Work 웹앱">
+<meta name="theme-color" content="#0d0d0d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Hybrid 2B">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="data:image/png;base64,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">
+<link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <aside id="sidebar">
+    <div class="side-head">
+      <div class="logo">H</div>
+      <div style="flex:1;min-width:0">
+        <div class="side-title">Hybrid 2B</div>
+        <div class="side-sub">Parallel SSM ∥ Attention · INT8</div>
+      </div>
+      <button class="icon-btn" id="closeSidebar" title="사이드바 닫기"></button>
+    </div>
+    <button class="new-chat" id="newChatBtn"></button>
+    <div id="convList"></div>
+    <div class="side-foot">
+      <div class="model-card">
+        <div class="mc-name"><span class="dot" id="modelDot"></span><span id="modelCardName">모델 없음</span></div>
+        <div class="mc-sub" id="modelCardSub">GGUF Q8_0 파일을 불러오면 이 기기에서 바로 추론합니다.</div>
+        <button class="mc-btn" id="modelCardBtn">모델 불러오기</button>
+      </div>
+    </div>
+  </aside>
+
+  <main>
+    <header id="topbar">
+      <button class="icon-btn" id="openSidebar" title="사이드바"></button>
+      <button id="modelBtn"><span id="modelBtnName">Hybrid 2B</span><span class="mb-sub" id="modelBtnSub"></span><span id="modelBtnChevron"></span></button>
+      <div id="modeToggle">
+        <button id="modeChat" class="active">Chat</button>
+        <button id="modeWork">Work</button>
+      </div>
+      <div class="top-right">
+        <button class="icon-btn" id="workspaceBtn" title="워크스페이스" style="display:none"></button>
+        <button class="icon-btn" id="themeBtn" title="테마"></button>
+        <button class="icon-btn" id="settingsBtn" title="설정"></button>
+      </div>
+    </header>
+
+    <section id="threadWrap">
+      <div id="emptyState"></div>
+      <div id="thread"></div>
+    </section>
+
+    <div id="composerWrap">
+      <div id="statusLine"><span id="statusText"></span><div class="progress"><div id="statusBar"></div></div><span id="statusPct"></span></div>
+      <div id="composer">
+        <div class="attach-list" id="attachList"></div>
+        <textarea id="input" rows="1" placeholder="무엇이든 물어보세요"></textarea>
+        <div class="composer-row">
+          <button class="icon-btn" id="attachBtn" title="파일 첨부 (Work 워크스페이스)"></button>
+          <button class="pill" id="reasoningPill" title="추론 강도 — 사전학습 코드의 Reasoning: low|medium|high 규약"></button>
+          <span class="pill" id="toolsPill" style="display:none;cursor:default"></span>
+          <button id="sendBtn" title="보내기"></button>
+        </div>
+      </div>
+      <div class="disclaimer" id="disclaimer">모델은 이 기기 안에서만 실행됩니다. 대화 내용은 서버로 전송되지 않습니다.</div>
+    </div>
+  </main>
+
+  <aside id="workspacePanel">
+    <div class="ws-head">워크스페이스
+      <button class="icon-btn" id="wsClose" style="margin-left:auto"></button>
+    </div>
+    <div class="ws-sec">파일</div>
+    <div id="fileList"></div>
+    <div class="ws-empty" id="wsEmpty">파일을 첨부하거나 모델이 <code>write_file</code>로 만들면 여기에 표시됩니다. 모델은 <code>list_files</code> / <code>read_file</code>로 읽을 수 있습니다.</div>
+    <div style="padding:4px 16px"><button class="btn" id="wsUploadBtn" style="width:100%">파일 추가</button></div>
+    <div class="ws-foot" id="wsFoot"></div>
+  </aside>
+</div>
+
+<div class="overlay" id="loadOverlay">
+  <div class="modal">
+    <h2>모델 불러오기</h2>
+    <div class="sub">양자화 코드로 만든 <b>Hybrid-2B-…-Q8_0.gguf</b> 파일을 선택하세요.
+      커스텀 아키텍처(<code>parallel_ssd</code>) 전용 WebGPU 실행기가 파일 안의 토크나이저까지 읽어
+      이 기기에서 추론을 수행합니다. 파일은 업로드되지 않습니다.</div>
+    <div class="error-box" id="iosNote" style="display:none;background:rgba(247,144,9,.1);border-color:rgba(247,144,9,.4);color:var(--warn)">
+      iPhone Safari는 탭 메모리 한계가 약 1.5~2GB라 INT8 가중치(2.15GB)만으로 탭이 종료됩니다.
+      그래서 iPhone에서는 로드하면서 4-bit로 변환해 약 1.25GB로 실행합니다. Safari 26 이상(WebGPU 기본 활성화)이 필요합니다.
+      다른 탭을 닫고 로드하는 것을 권장합니다.</div>
+    <div style="margin:16px 0 6px;font-size:13px;font-weight:600">실행 정밀도</div>
+    <div class="seg" id="precisionSeg">
+      <button data-precision="auto">자동</button>
+      <button data-precision="q8">INT8</button>
+      <button data-precision="q4">4-bit (iPhone)</button>
+    </div>
+    <div id="precisionDesc" style="font-size:12.5px;color:var(--muted);margin-top:8px;line-height:1.6"></div>
+    <div class="dropzone" id="dropzone">
+      <div class="dz-title">GGUF 파일을 여기에 끌어다 놓거나 클릭</div>
+      <div class="dz-sub">약 2.2GB · WebGPU 지원 브라우저 필요 (Chrome / Edge 권장)<br>GPU 메모리 약 2.5GB 사용</div>
+    </div>
+    <div class="load-progress" id="loadProgress">
+      <div class="lp-label"><span id="lpText">읽는 중…</span><span id="lpPct">0%</span></div>
+      <div class="progress"><div id="lpBar"></div></div>
+    </div>
+    <div class="error-box" id="loadError"></div>
+    <label class="check-row" id="opfsRow"><input type="checkbox" id="opfsSave">
+      <span>브라우저 저장소(OPFS)에 모델 복사본 저장 — 다음에 열 때 파일 선택 없이 불러옵니다. (약 2.2GB 공간 사용)</span></label>
+    <div class="spec-grid" id="specGrid" style="display:none"></div>
+    <div class="modal-foot">
+      <button class="btn" id="installBtn2">홈 화면에 추가</button>
+      <button class="btn" id="opfsLoadBtn" style="display:none">저장된 모델 불러오기</button>
+      <button class="btn" id="loadCloseBtn">UI만 둘러보기</button>
+    </div>
+  </div>
+</div>
+
+<div id="settingsDrawer">
+  <div class="drawer-head">설정<button class="icon-btn" id="settingsClose" style="margin-left:auto"></button></div>
+  <div class="drawer-body" id="settingsBody"></div>
+</div>
+
+<div class="popover" id="reasoningMenu"></div>
+<input type="file" id="modelFileInput" style="display:none">
+<input type="file" id="attachFileInput" multiple style="display:none">
+<div id="toasts"></div>
+
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
