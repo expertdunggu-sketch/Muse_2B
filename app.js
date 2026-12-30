@@ -541,7 +541,7 @@ async function loadModelFile(file) {
     engine = await E.GpuEngine.load(E.blobSource(file), {
       ctxLen: effCtx,
       quantMode,
-      chunkCap: IS_IOS ? 16 * 1024 * 1024 : 0,
+      chunkCap: IS_IOS ? 4 * 1024 * 1024 : 0,
       onProgress: frac => setP(frac, '가중치를 GPU로 올리는 중… (Q8_0 재배치)'),
       onDeviceLost: info => {
         toast('GPU 디바이스가 손실됐습니다: ' + (info.message || info.reason));
