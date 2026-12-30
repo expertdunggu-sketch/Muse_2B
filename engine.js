@@ -212,15 +212,21 @@ function byteAlphabet() {
 }
 class Tokenizer {
   constructor(tokenizerJson, byteVocabHex, special) {
+    // 숫자 ID 기반 BPE: vocab/merge 문자열 맵을 유지하지 않아 iPhone 메모리 절약
     const tj = JSON.parse(tokenizerJson);
-    this.vocab = new Map(Object.entries(tj.model.vocab));
-    this.ranks = new Map();
-    (tj.model.merges || []).forEach((m, i) => {
-      const key = Array.isArray(m) ? m[0] + ' ' + m[1] : m;
-      this.ranks.set(key, i);
-    });
+    const vocab = new Map(Object.entries(tj.model.vocab));
     this.byteToChar = byteAlphabet();
-    this.charToByte = new Map([...this.byteToChar.entries()].map(([b, c]) => [c, b]));
+    this.byteId = new Uint32Array(256);
+    for (let b = 0; b < 256; b++) this.byteId[b] = vocab.get(this.byteToChar.get(b));
+    this.ranks = new Map();
+    (tj.model.merges || []).forEach((m, rank) => {
+      let a, b;
+      if (Array.isArray(m)) { a = m[0]; b = m[1]; }
+      else { const sp = m.indexOf(' '); a = m.slice(0, sp); b = m.slice(sp + 1); }
+      const aId = vocab.get(a), bId = vocab.get(b), mergedId = vocab.get(a + b);
+      if (aId === undefined || bId === undefined || mergedId === undefined) return;
+      this.ranks.set(aId * 131072 + bId, rank * 131072 + mergedId);
+    });
     this.special = special || SPECIAL;
     this.pieces = null;
     if (byteVocabHex) {
@@ -238,35 +244,28 @@ class Tokenizer {
     this.cache = new Map();
     this.decoder = new TextDecoder('utf-8', { fatal: false });
   }
-  bpe(chunk) {
-    const cached = this.cache.get(chunk);
-    if (cached) return cached;
-    let word = [...chunk];
-    if (word.length > 1) {
-      for (;;) {
-        let bestRank = Infinity, bestPair = null;
-        for (let i = 0; i < word.length - 1; i++) {
-          const rank = this.ranks.get(word[i] + ' ' + word[i + 1]);
-          if (rank !== undefined && rank < bestRank) { bestRank = rank; bestPair = [word[i], word[i + 1]]; }
+  bpe(bytes) {
+    let word = Array.from(bytes, b => this.byteId[b]);
+    while (word.length > 1) {
+      let bestRank = Infinity, bestKey = -1, bestMerged = -1;
+      for (let i = 0; i < word.length - 1; i++) {
+        const key = word[i] * 131072 + word[i + 1];
+        const v = this.ranks.get(key);
+        if (v !== undefined) {
+          const rank = Math.floor(v / 131072);
+          if (rank < bestRank) { bestRank = rank; bestKey = key; bestMerged = v % 131072; }
         }
-        if (!bestPair) break;
-        const [a, b] = bestPair, merged = [];
-        for (let i = 0; i < word.length;) {
-          if (i < word.length - 1 && word[i] === a && word[i + 1] === b) { merged.push(a + b); i += 2; }
-          else { merged.push(word[i]); i += 1; }
-        }
-        word = merged;
-        if (word.length === 1) break;
       }
+      if (bestKey < 0) break;
+      const merged = [];
+      for (let i = 0; i < word.length;) {
+        if (i < word.length - 1 && word[i] * 131072 + word[i + 1] === bestKey) {
+          merged.push(bestMerged); i += 2;
+        } else { merged.push(word[i]); i += 1; }
+      }
+      word = merged;
     }
-    const ids = word.map(tok => {
-      const id = this.vocab.get(tok);
-      if (id === undefined) throw new Error('토크나이저 vocab에 없는 토큰: ' + JSON.stringify(tok));
-      return id;
-    });
-    if (this.cache.size > 60000) this.cache.clear();
-    this.cache.set(chunk, ids);
-    return ids;
+    return word;
   }
   encode(text) {
     if (!text) return [];
@@ -276,7 +275,13 @@ class Tokenizer {
       const bytes = enc.encode(m[0]);
       let chunk = '';
       for (const b of bytes) chunk += this.byteToChar.get(b);
-      ids.push(...this.bpe(chunk));
+      let hit = this.cache.get(chunk);
+      if (!hit) {
+        hit = this.bpe(bytes);
+        if (this.cache.size > 60000) this.cache.clear();
+        this.cache.set(chunk, hit);
+      }
+      ids.push(...hit);
     }
     return ids;
   }
