@@ -1,4 +1,4 @@
-const CACHE = 'hybrid2b-v1';
+const CACHE = 'hybrid2b-v2';
 const ASSETS = ['./', './index.html', './style.css', './engine.js', './app.js',
   './manifest.webmanifest', './icons/icon.svg'];
 self.addEventListener('install', e => {
@@ -11,7 +11,12 @@ self.addEventListener('activate', e => {
 });
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
+  // 네트워크 우선: 업데이트가 바로 닿고, 오프라인이면 캐시 사용
   e.respondWith(
-    caches.match(e.request, { ignoreSearch: true }).then(hit => hit || fetch(e.request))
+    fetch(e.request).then(res => {
+      const copy = res.clone();
+      caches.open(CACHE).then(c => c.put(e.request, copy));
+      return res;
+    }).catch(() => caches.match(e.request, { ignoreSearch: true }))
   );
 });
