@@ -51,7 +51,7 @@ function renderMarkdown(text) {
   pushText(text.slice(last));
   return blocks.map(b => {
     if (b.type === 'code')
-      return `<pre><div class="code-head"><span>${esc(b.lang)}</span><button data-copy-code>${ICONS.copy} 복사</button></div><code>${esc(b.t)}</code></pre>`;
+      return `<pre><div class="code-head"><span>${esc(b.lang)}</span><button data-copy-code>${ICONS.copy} Copy</button></div><code>${esc(b.t)}</code></pre>`;
     const lines = b.t.split('\n');
     let html = '', i = 0, list = null;
     const closeList = () => { if (list) { html += `</${list}>`; list = null; } };
@@ -190,9 +190,9 @@ function applyTheme() {
 function renderSidebar() {
   const list = $('#convList');
   const now = Date.now(), day = 86400000;
-  const groups = [['오늘', c => now - c.updated < day],
-                  ['이전 7일', c => now - c.updated < 7 * day],
-                  ['이전', () => true]];
+  const groups = [['Today', c => now - c.updated < day],
+                  ['Previous 7 days', c => now - c.updated < 7 * day],
+                  ['Older', () => true]];
   const used = new Set();
   let html = '';
   const sorted = conversations.slice().sort((a, b) => b.updated - a.updated);
@@ -204,15 +204,15 @@ function renderSidebar() {
     for (const c of items) {
       html += `<div class="conv-item ${c.id === activeConvId ? 'active' : ''}" data-conv="${c.id}">
         <span class="mode-badge ${c.mode}">${c.mode === 'work' ? 'Work' : 'Chat'}</span>
-        <span class="conv-title">${esc(c.title || '새 대화')}</span>
-        <button class="conv-del" data-del-conv="${c.id}" title="삭제">${ICONS.trash}</button></div>`;
+        <span class="conv-title">${esc(c.title || 'New chat')}</span>
+        <button class="conv-del" data-del-conv="${c.id}" title="Delete">${ICONS.trash}</button></div>`;
     }
   }
-  list.innerHTML = html || '<div class="ws-empty">아직 대화가 없습니다.</div>';
+  list.innerHTML = html || '<div class="ws-empty">No chats yet.</div>';
 }
 const SUGGESTIONS = {
-  chat: ['양자컴퓨터를 쉽게 설명해줘', '오늘 저녁 메뉴 추천해줘', '이 문장을 자연스럽게 다듬어줘: "회의는 내일 열립니다"', '재미있는 과학 사실 하나 알려줘'],
-  work: ['피보나치 수열 30번째 항을 코드로 계산해줘', '첨부한 파일을 읽고 요약해줘', '정렬 알고리즘 3개를 비교하는 표를 만들어줘', '이차방정식 x²-5x+6=0을 풀고 검산까지 해줘'],
+  chat: ['Explain quantum computing simply', 'Recommend a dinner menu for tonight', 'Rewrite this sentence more naturally: "The meeting is tomorrow"', 'Tell me an interesting science fact'],
+  work: ['Compute the 30th Fibonacci number with code', 'Read the attached file and summarize it', 'Make a table comparing 3 sorting algorithms', 'Solve x²-5x+6=0 and verify the answer'],
 };
 function renderEmpty() {
   const conv = activeConv();
@@ -222,27 +222,27 @@ function renderEmpty() {
   if (!empty) return;
   const mode = currentMode();
   $('#emptyState').innerHTML = `
-    <h1>${mode === 'work' ? '무엇을 작업할까요?' : '무엇을 도와드릴까요?'}</h1>
+    <h1>${mode === 'work' ? 'What should we work on?' : 'How can I help?'}</h1>
     <p>${mode === 'work'
-      ? 'Work 모드에서는 모델이 도구(JavaScript 실행, 파일 읽기/쓰기)를 사용해 강도 높은 작업을 수행합니다.'
-      : '2.03B Parallel Hybrid 모델이 이 기기에서 직접 실행됩니다.'}
-      ${engine ? '' : '<br>먼저 GGUF 모델 파일을 불러오세요.'}</p>
+      ? 'In Work mode the model uses tools (JavaScript execution, file read/write) for intensive tasks.'
+      : 'The 2.03B Parallel Hybrid model runs directly on this device.'}
+      ${engine ? '' : '<br>Load a GGUF model file first.'}</p>
     <div class="chips">${SUGGESTIONS[mode].map(s => `<button class="chip" data-suggest="${esc(s)}">${esc(s)}</button>`).join('')}</div>`;
 }
 function toolCardHtml(part, msgIdx, partIdx) {
-  const status = part.status === 'running' ? '<span class="spin"></span> 실행 중'
-    : part.status === 'waiting' ? '승인 대기'
-    : part.status === 'error' ? '오류' : '완료';
+  const status = part.status === 'running' ? '<span class="spin"></span> Running'
+    : part.status === 'waiting' ? 'Awaiting approval'
+    : part.status === 'error' ? 'Error' : 'Done';
   return `<div class="tool-card ${part.open ? 'open' : ''}" data-tool-card="${msgIdx}:${partIdx}">
     <button class="tool-head" data-tool-toggle="${msgIdx}:${partIdx}">
       ${ICONS.wrench}<span class="tname">${esc(part.name)}</span>
       <span class="tstatus">${status}${ICONS.chevD}</span></button>
     <div class="tool-body">
-      <div class="tlabel">인자</div><pre>${esc(JSON.stringify(part.args, null, 2))}</pre>
-      ${part.result !== undefined ? `<div class="tlabel">결과</div><pre>${esc(String(part.result).slice(0, 4000))}</pre>` : ''}
+      <div class="tlabel">Arguments</div><pre>${esc(JSON.stringify(part.args, null, 2))}</pre>
+      ${part.result !== undefined ? `<div class="tlabel">Result</div><pre>${esc(String(part.result).slice(0, 4000))}</pre>` : ''}
       ${part.status === 'waiting' ? `<div class="tool-approve">
-        <button class="btn primary" data-approve="${part.approvalId}">실행 승인</button>
-        <button class="btn" data-reject="${part.approvalId}">거부</button></div>` : ''}
+        <button class="btn primary" data-approve="${part.approvalId}">Approve</button>
+        <button class="btn" data-reject="${part.approvalId}">Reject</button></div>` : ''}
     </div></div>`;
 }
 
@@ -261,7 +261,7 @@ function splitThinking(text, reasoning, streaming) {
   return { think: '', answer: text };
 }
 function thinkingHtml(think, streaming, hasAnswer) {
-  const label = streaming && !hasAnswer ? '생각 중…' : '추론 과정';
+  const label = streaming && !hasAnswer ? 'Thinking…' : 'Reasoning';
   const collapsed = hasAnswer && !streaming ? ' collapsed' : '';
   return `<div class="thinking${collapsed}">
     <button class="thinking-head" data-think-toggle>${ICONS.brain}<span>${label}</span>${ICONS.chevD}</button>
@@ -272,8 +272,8 @@ function messageHtml(msg, idx) {
     return `<div class="msg user" data-msg="${idx}">
       <div class="user-bubble">${esc(msg.content)}</div>
       <div class="msg-actions">
-        <button data-act="copy" data-idx="${idx}" title="복사">${ICONS.copy}</button>
-        <button data-act="edit" data-idx="${idx}" title="편집">${ICONS.edit}</button>
+        <button data-act="copy" data-idx="${idx}" title="Copy">${ICONS.copy}</button>
+        <button data-act="edit" data-idx="${idx}" title="Edit">${ICONS.edit}</button>
       </div></div>`;
   }
   const parts = msg.parts || [{ type: 'text', text: msg.content || '' }];
@@ -293,8 +293,8 @@ function messageHtml(msg, idx) {
     <div class="avatar">H</div>
     <div class="assistant-body">${body}${meta}
       <div class="msg-actions">
-        <button data-act="copy" data-idx="${idx}" title="복사">${ICONS.copy}</button>
-        <button data-act="regen" data-idx="${idx}" title="다시 생성">${ICONS.refresh}</button>
+        <button data-act="copy" data-idx="${idx}" title="Copy">${ICONS.copy}</button>
+        <button data-act="regen" data-idx="${idx}" title="Regenerate">${ICONS.refresh}</button>
       </div></div></div>`;
 }
 document.addEventListener('click', e => {
@@ -328,26 +328,26 @@ function renderMode() {
   $('#modeWork').classList.toggle('active', mode === 'work');
   $('#workspaceBtn').style.display = mode === 'work' ? '' : 'none';
   $('#toolsPill').style.display = mode === 'work' ? '' : 'none';
-  $('#toolsPill').innerHTML = `${ICONS.wrench} 도구 ${TOOLS.length}개`;
-  $('#input').placeholder = mode === 'work' ? '작업 지시를 입력하세요 (도구 사용 가능)' : '무엇이든 물어보세요';
+  $('#toolsPill').innerHTML = `${ICONS.wrench} Tools (${TOOLS.length})`;
+  $('#input').placeholder = mode === 'work' ? 'Describe the task (tools available)' : 'Ask anything';
   if (mode !== 'work') $('#workspacePanel').classList.remove('show');
   renderReasoningPill();
   renderWorkspace();
 }
 const REASONING_INFO = {
-  off: ['끔', '추론 강도 지시 없이 일반 대화로 답합니다. (채팅 데이터 형식)'],
-  low: ['low', '풀이 없이 답만 냅니다. "Answer: X" 형식.'],
-  medium: ['medium', '짧은 풀이 후 답을 냅니다.'],
-  high: ['high', '긴 풀이 후 답을 냅니다.'],
+  off: ['off', 'Answers as plain chat with no reasoning instruction.'],
+  low: ['low', 'Answer only, no solution. "Answer: X" format.'],
+  medium: ['medium', 'Short solution, then the answer.'],
+  high: ['high', 'Long solution, then the answer.'],
 };
 function renderReasoningPill() {
   const r = currentReasoning();
-  $('#reasoningPill').innerHTML = `${ICONS.brain} 추론 <span class="pill-val">${REASONING_INFO[r][0]}</span>${ICONS.chevD}`;
+  $('#reasoningPill').innerHTML = `${ICONS.brain} Reasoning <span class="pill-val">${REASONING_INFO[r][0]}</span>${ICONS.chevD}`;
 }
 function renderReasoningMenu() {
   const cur = currentReasoning();
   $('#reasoningMenu').innerHTML =
-    '<div style="padding:8px 11px 4px;font-size:12px;color:var(--muted)">추론 강도 — system 첫 줄 "Reasoning: …" 규약</div>' +
+    '<div style="padding:8px 11px 4px;font-size:12px;color:var(--muted)">Reasoning effort — first system line "Reasoning: …" convention</div>' +
     Object.entries(REASONING_INFO).map(([k, [label, desc]]) =>
       `<button class="pop-item ${k === cur ? 'selected' : ''}" data-reasoning="${k}">
         <span><span class="pi-title">${label}</span><span class="pi-desc" style="display:block">${desc}</span></span>
@@ -359,12 +359,12 @@ function renderWorkspace() {
   $('#fileList').innerHTML = files.map((f, i) =>
     `<div class="file-item">${ICONS.file}<span class="fname" title="${esc(f.name)}">${esc(f.name)}</span>
      <span class="fsize">${fmtBytes(new Blob([f.content]).size)}</span>
-     <button data-dl-file="${i}" title="다운로드">${ICONS.download}</button>
-     <button data-del-file="${i}" title="삭제">${ICONS.trash}</button></div>`).join('');
+     <button data-dl-file="${i}" title="Download">${ICONS.download}</button>
+     <button data-del-file="${i}" title="Delete">${ICONS.trash}</button></div>`).join('');
   $('#wsEmpty').style.display = files.length ? 'none' : 'block';
   $('#wsFoot').textContent = engine
-    ? `컨텍스트 ${session && session.convId === activeConvId ? engine.pos : 0} / ${engine.ctxLen} 토큰 · ${engine.meta.stage} step ${engine.meta.step}`
-    : '모델이 로드되지 않았습니다.';
+    ? `Context ${session && session.convId === activeConvId ? engine.pos : 0} / ${engine.ctxLen} tokens · ${engine.meta.stage} step ${engine.meta.step}`
+    : 'No model loaded.';
 }
 function renderModelState() {
   const dot = $('#modelDot');
@@ -373,17 +373,17 @@ function renderModelState() {
     $('#modelCardName').textContent = engine.meta.name;
     $('#modelCardSub').textContent =
       `${engine.meta.stage} · step ${engine.meta.step} · ${engine.quantMode === 'q4' ? '4-bit (iPhone)' : 'INT8 Q8_0'} · GPU ${fmtBytes(engine.memBytes)}`;
-    $('#modelCardBtn').textContent = '모델 교체 / 해제';
+    $('#modelCardBtn').textContent = 'Replace / unload model';
     $('#modelCardBtn').classList.add('secondary');
     $('#modelBtnName').textContent = 'Hybrid 2B';
     $('#modelBtnSub').textContent = `${engine.meta.stage} ${engine.meta.step}`;
   } else {
     dot.className = 'dot';
-    $('#modelCardName').textContent = '모델 없음';
-    $('#modelCardSub').textContent = 'GGUF Q8_0 파일을 불러오면 이 기기에서 바로 추론합니다.';
-    $('#modelCardBtn').textContent = '모델 불러오기';
+    $('#modelCardName').textContent = 'No model';
+    $('#modelCardSub').textContent = 'Load a GGUF Q8_0 file to run inference on this device.';
+    $('#modelCardBtn').textContent = 'Load model';
     $('#modelCardBtn').classList.remove('secondary');
-    $('#modelBtnSub').textContent = '모델 없음';
+    $('#modelBtnSub').textContent = 'No model';
   }
   renderWorkspace();
 }
@@ -412,60 +412,60 @@ function sliderHtml(key, label, min, max, step) {
 function renderSettings() {
   const b = $('#settingsBody');
   b.innerHTML = `
-  <div class="set-sec">추론 강도 (Reasoning)</div>
-  <div class="set-row"><div>Chat 기본값<div class="set-desc">system 첫 줄 "Reasoning: low|medium|high" — 사전학습 Phase 3 규약</div></div></div>
+  <div class="set-sec">Reasoning effort</div>
+  <div class="set-row"><div>Chat default<div class="set-desc">First system line "Reasoning: low|medium|high" — pretraining Phase 3 convention</div></div></div>
   <div class="seg" data-seg="reasoningChat">${['off','low','medium','high'].map(k =>
     `<button data-seg-val="${k}" class="${settings.reasoningChat === k ? 'active' : ''}">${REASONING_INFO[k][0]}</button>`).join('')}</div>
-  <div class="set-row"><div>Work 기본값</div></div>
+  <div class="set-row"><div>Work default</div></div>
   <div class="seg" data-seg="reasoningWork">${['off','low','medium','high'].map(k =>
     `<button data-seg-val="${k}" class="${settings.reasoningWork === k ? 'active' : ''}">${REASONING_INFO[k][0]}</button>`).join('')}</div>
-  <div class="set-row"><div>Budget forcing<div class="set-desc">추론 토큰 예산을 넘기면 "\\n\\nAnswer:"를 강제 주입해 답으로 전환 (hybrid_infer 규약)</div></div>${switchHtml('budgetForcing')}</div>
-  ${sliderHtml('budgetMedium', 'medium 예산 (토큰)', 64, 2048, 64)}
-  ${sliderHtml('budgetHigh', 'high 예산 (토큰)', 128, 4096, 128)}
-  <div class="set-sec">프롬프트</div>
-  <div class="set-row"><div>채팅 템플릿<div class="set-desc">베이스(사전학습) 체크포인트는 일반 텍스트 템플릿 권장</div></div>
+  <div class="set-row"><div>Budget forcing<div class="set-desc">When the reasoning token budget is exceeded, force-inject "\\n\\nAnswer:" to switch to the answer</div></div>${switchHtml('budgetForcing')}</div>
+  ${sliderHtml('budgetMedium', 'medium budget (tokens)', 64, 2048, 64)}
+  ${sliderHtml('budgetHigh', 'high budget (tokens)', 128, 4096, 128)}
+  <div class="set-sec">Prompt</div>
+  <div class="set-row"><div>Chat template<div class="set-desc">Plain-text template recommended for base (pretraining) checkpoints</div></div>
     <select data-set-str="template">
-      <option value="llama" ${settings.template === 'llama' ? 'selected' : ''}>Llama 헤더 (SFT)</option>
+      <option value="llama" ${settings.template === 'llama' ? 'selected' : ''}>Llama headers (SFT)</option>
       <option value="plain" ${settings.template === 'plain' ? 'selected' : ''}>Chat (User/Assistant)</option>
       <option value="qa" ${settings.template === 'qa' ? 'selected' : ''}>Q/A</option>
     </select></div>
-  <div class="set-row"><div>정체성 system prompt<div class="set-desc">SFT의 DEFAULT_SYSTEM_PROMPT 주입</div></div>${switchHtml('identity')}</div>
-  <div class="slider-row"><div class="sl-head"><span>추가 system prompt</span></div>
-    <textarea class="set-text" data-set-str="customSystem" placeholder="예: 한국어로만 답해줘.">${esc(settings.customSystem)}</textarea></div>
-  <div class="set-sec">샘플링</div>
+  <div class="set-row"><div>Identity system prompt<div class="set-desc">Inject the SFT DEFAULT_SYSTEM_PROMPT</div></div>${switchHtml('identity')}</div>
+  <div class="slider-row"><div class="sl-head"><span>Extra system prompt</span></div>
+    <textarea class="set-text" data-set-str="customSystem" placeholder="e.g. Answer in English only.">${esc(settings.customSystem)}</textarea></div>
+  <div class="set-sec">Sampling</div>
   ${sliderHtml('temperature', 'Temperature (0 = greedy)', 0, 1.5, 0.05)}
   ${sliderHtml('topP', 'Top-p', 0.1, 1, 0.05)}
   ${sliderHtml('topK', 'Top-k', 0, 200, 1)}
-  ${sliderHtml('repetitionPenalty', '반복 패널티', 1, 1.5, 0.01)}
-  ${sliderHtml('maxTokensChat', 'Chat 최대 토큰', 128, 4096, 128)}
-  ${sliderHtml('maxTokensWork', 'Work 최대 토큰', 256, 8192, 256)}
-  <div class="set-row"><div>Seed<div class="set-desc">-1이면 매번 무작위</div></div>
+  ${sliderHtml('repetitionPenalty', 'Repetition penalty', 1, 1.5, 0.01)}
+  ${sliderHtml('maxTokensChat', 'Chat max tokens', 128, 4096, 128)}
+  ${sliderHtml('maxTokensWork', 'Work max tokens', 256, 8192, 256)}
+  <div class="set-row"><div>Seed<div class="set-desc">-1 = random each time</div></div>
     <input type="number" data-set-num="seed" value="${settings.seed}" style="width:90px"></div>
-  <div class="set-sec">Work 도구</div>
-  <div class="set-row"><div>도구 실행 승인</div>
+  <div class="set-sec">Work tools</div>
+  <div class="set-row"><div>Tool execution approval</div>
     <select data-set-str="toolApproval">
-      <option value="auto" ${settings.toolApproval === 'auto' ? 'selected' : ''}>자동 실행</option>
-      <option value="ask" ${settings.toolApproval === 'ask' ? 'selected' : ''}>매번 승인</option>
+      <option value="auto" ${settings.toolApproval === 'auto' ? 'selected' : ''}>Run automatically</option>
+      <option value="ask" ${settings.toolApproval === 'ask' ? 'selected' : ''}>Ask every time</option>
     </select></div>
-  ${sliderHtml('maxToolRounds', '최대 도구 라운드', 1, 20, 1)}
-  <div class="set-sec">모델 / 컨텍스트</div>
-  <div class="set-row"><div>실행 정밀도<div class="set-desc">자동 = iPhone에서 4-bit 변환, 그 외 INT8. 다음 로드부터 적용</div></div></div>
-  <div class="seg" data-seg="precision">${[['auto','자동'],['q8','INT8'],['q4','4-bit']].map(([k, l]) =>
+  ${sliderHtml('maxToolRounds', 'Max tool rounds', 1, 20, 1)}
+  <div class="set-sec">Model / context</div>
+  <div class="set-row"><div>Precision<div class="set-desc">Auto = 4-bit conversion on iPhone, INT8 elsewhere. Applies on next load</div></div></div>
+  <div class="seg" data-seg="precision">${[['auto','Auto'],['q8','INT8'],['q4','4-bit']].map(([k, l]) =>
     `<button data-seg-val="${k}" class="${settings.precision === k ? 'active' : ''}">${l}</button>`).join('')}</div>
-  <div class="set-row"><div>홈 화면 앱<div class="set-desc">${IS_STANDALONE ? '앱으로 실행 중' : '홈 화면에 추가하면 앱처럼 열립니다'}</div></div>
-    <button class="btn" id="installBtn">설치 안내</button></div>
-  <div class="set-row"><div>컨텍스트 길이<div class="set-desc">모델을 다시 불러올 때 적용 (RoPE 최대 4096)</div></div>
+  <div class="set-row"><div>Home-screen app<div class="set-desc">${IS_STANDALONE ? 'Running as an app' : 'Add to Home Screen to open it like an app'}</div></div>
+    <button class="btn" id="installBtn">Install guide</button></div>
+  <div class="set-row"><div>Context length<div class="set-desc">Applies when the model is reloaded (RoPE max 4096)</div></div>
     <select data-set-num="ctxLen">
       ${[1024, 2048, 4096].map(n => `<option value="${n}" ${settings.ctxLen === n ? 'selected' : ''}>${n}</option>`).join('')}
     </select></div>
-  <div class="set-row"><div>모델 상태<div class="set-desc">${engine ? esc(engineFileName) + ' · GPU ' + fmtBytes(engine.memBytes) : '로드되지 않음'}</div></div>
-    <button class="btn" id="setLoadBtn">${engine ? '교체 / 해제' : '불러오기'}</button></div>
-  <div class="set-sec">화면</div>
-  <div class="seg" data-seg="theme">${[['system','시스템'],['light','라이트'],['dark','다크']].map(([k, l]) =>
+  <div class="set-row"><div>Model status<div class="set-desc">${engine ? esc(engineFileName) + ' · GPU ' + fmtBytes(engine.memBytes) : 'Not loaded'}</div></div>
+    <button class="btn" id="setLoadBtn">${engine ? 'Replace / unload' : 'Load'}</button></div>
+  <div class="set-sec">Appearance</div>
+  <div class="seg" data-seg="theme">${[['system','System'],['light','Light'],['dark','Dark']].map(([k, l]) =>
     `<button data-seg-val="${k}" class="${settings.theme === k ? 'active' : ''}">${l}</button>`).join('')}</div>
   <div style="margin-top:26px;font-size:12px;color:var(--muted);line-height:1.7">
-    아키텍처: 28층 · dim 2048 · Mamba-2 SSD(H32×P64, N128, G4) ∥ GQA(16q/4kv, SWA-384, 4층마다 full) ·
-    SwiGLU 6144 · vocab 128256 tied · Q8_0 INT8 WebGPU 커널 (matvec + KV 캐시 + SSD 재귀 상태)</div>`;
+    Architecture: 28 layers · dim 2048 · Mamba-2 SSD(H32×P64, N128, G4) ∥ GQA(16q/4kv, SWA-384, full every 4th layer) ·
+    SwiGLU 6144 · vocab 128256 tied · Q8_0 INT8 WebGPU kernels (matvec + KV cache + SSD recurrent state)</div>`;
   b.querySelectorAll('[data-set-bool]').forEach(el => el.addEventListener('change', () => {
     settings[el.dataset.setBool] = el.checked; saveSettings();
   }));
@@ -516,20 +516,20 @@ async function openLoadModal() {
   $('#loadError').classList.remove('show');
   const saved = await opfsModelFile();
   $('#opfsLoadBtn').style.display = saved ? '' : 'none';
-  if (saved) $('#opfsLoadBtn').textContent = `저장된 모델 불러오기 (${fmtBytes(saved.size)})`;
+  if (saved) $('#opfsLoadBtn').textContent = `Load saved model (${fmtBytes(saved.size)})`;
   if (engine) {
     const c = engine.cfg;
     $('#specGrid').style.display = 'grid';
     $('#specGrid').innerHTML = [
-      ['파일', engineFileName], ['단계', `${engine.meta.stage} · step ${engine.meta.step}`],
-      ['층 / dim', `${c.n_layers} / ${c.dim}`], ['Attention', `${c.n_heads}q/${c.n_kv_heads}kv · SWA-${c.swa_window}`],
+      ['File', engineFileName], ['Stage', `${engine.meta.stage} · step ${engine.meta.step}`],
+      ['Layers / dim', `${c.n_layers} / ${c.dim}`], ['Attention', `${c.n_heads}q/${c.n_kv_heads}kv · SWA-${c.swa_window}`],
       ['SSM', `H${c.n_ssm_heads}×P${c.ssm_head_dim} · N${c.ssm_state}`], ['FFN', `SwiGLU ${c.ffn_dim}`],
-      ['컨텍스트', engine.ctxLen + ' 토큰'], ['정밀도', engine.quantMode === 'q4' ? '4-bit 변환' : 'INT8 Q8_0'], ['GPU 메모리', fmtBytes(engine.memBytes)],
+      ['Context', engine.ctxLen + ' tokens'], ['Precision', engine.quantMode === 'q4' ? '4-bit converted' : 'INT8 Q8_0'], ['GPU memory', fmtBytes(engine.memBytes)],
     ].map(([k, v]) => `<div><span>${k}</span><b>${esc(String(v))}</b></div>`).join('');
-    $('#loadCloseBtn').textContent = '닫기';
+    $('#loadCloseBtn').textContent = 'Close';
   } else {
     $('#specGrid').style.display = 'none';
-    $('#loadCloseBtn').textContent = 'UI만 둘러보기';
+    $('#loadCloseBtn').textContent = 'Just look around';
   }
 }
 function renderPrecisionSeg() {
@@ -539,17 +539,17 @@ function renderPrecisionSeg() {
     b.classList.toggle('active', b.dataset.precision === settings.precision));
   const eff = resolvedPrecision();
   $('#precisionDesc').textContent = eff === 'q4'
-    ? 'iPhone 모드: 로드하면서 4-bit로 변환합니다. GPU 메모리 약 1.25GB — Safari 탭 한계(약 1.5~2GB) 안에 들어갑니다. 품질은 INT8보다 조금 떨어집니다.'
-    : 'INT8(Q8_0) 그대로 실행합니다. GPU 메모리 약 2.4GB — 데스크톱/노트북용입니다. iPhone Safari에서는 탭이 종료될 수 있습니다.';
+    ? 'iPhone mode: converts to 4-bit while loading. About 1.25GB GPU memory — inside the Safari tab limit (~1.5–2GB). Quality is slightly below INT8.'
+    : 'Runs INT8 (Q8_0) as-is. About 2.4GB GPU memory — for desktop/laptop. On iPhone Safari the tab may be killed.';
 }
 let deferredInstallPrompt = null;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstallPrompt = e; });
 async function installApp() {
-  if (IS_STANDALONE) { toast('이미 홈 화면 앱으로 실행 중입니다'); return; }
+  if (IS_STANDALONE) { toast('Already running as a home-screen app'); return; }
   if (deferredInstallPrompt) { deferredInstallPrompt.prompt(); return; }
   toast(IS_IOS
-    ? 'Safari 공유 버튼 → "홈 화면에 추가"를 누르면 앱처럼 쓸 수 있습니다'
-    : '브라우저 메뉴에서 "앱 설치" 또는 "홈 화면에 추가"를 선택하세요');
+    ? 'Tap Safari Share → "Add to Home Screen" to use it like an app'
+    : 'Choose "Install app" or "Add to Home Screen" in the browser menu');
 }
 async function loadModelFile(file) {
   const errBox = $('#loadError');
@@ -560,41 +560,41 @@ async function loadModelFile(file) {
     $('#lpPct').textContent = Math.round(frac * 100) + '%';
     if (label) $('#lpText').textContent = label;
   };
-  setP(0, 'GGUF 헤더 읽는 중…');
+  setP(0, 'Reading GGUF header…');
   try {
     if (engine) { engine.dispose(); engine = null; session = null; }
     const t0 = performance.now();
     const quantMode = resolvedPrecision();
     const effCtx = IS_IOS ? Math.min(settings.ctxLen, 1024) : settings.ctxLen;
-    if (IS_IOS && settings.ctxLen > 1024) toast('iPhone 메모리 보호를 위해 컨텍스트를 1024로 제한합니다');
+    if (IS_IOS && settings.ctxLen > 1024) toast('Context capped at 1024 to protect iPhone memory');
     await keepAwake(true);
     engine = await E.GpuEngine.load(E.blobSource(file), {
       ctxLen: effCtx,
       quantMode,
       chunkCap: IS_IOS ? 4 * 1024 * 1024 : 0,
-      onProgress: frac => setP(frac, '가중치를 GPU로 올리는 중… (Q8_0 재배치)'),
+      onProgress: frac => setP(frac, 'Uploading weights to GPU… (Q8_0 repack)'),
       onDeviceLost: info => {
-        toast('GPU 디바이스가 손실됐습니다: ' + (info.message || info.reason));
+        toast('GPU device lost: ' + (info.message || info.reason));
         engine = null; session = null; renderModelState();
       },
     });
     engineFileName = file.name;
     session = null;
-    setP(1, '완료');
+    setP(1, 'Done');
     renderModelState(); renderEmpty();
-    toast(`모델 로드 완료 (${((performance.now() - t0) / 1000).toFixed(1)}초, ${quantMode === 'q4' ? '4-bit 변환' : 'INT8'}, GPU ${fmtBytes(engine.memBytes)})`);
+    toast(`Model loaded (${((performance.now() - t0) / 1000).toFixed(1)}s, ${quantMode === 'q4' ? '4-bit converted' : 'INT8'}, GPU ${fmtBytes(engine.memBytes)})`);
     setTimeout(() => $('#loadOverlay').classList.remove('show'), 450);
     if ($('#opfsSave').checked) {
-      toast('브라우저 저장소에 모델 복사 중…');
-      opfsSaveModel(file).then(() => toast('모델이 브라우저에 저장됐습니다'))
-        .catch(e => toast('OPFS 저장 실패: ' + e.message));
+      toast('Copying model to browser storage…');
+      opfsSaveModel(file).then(() => toast('Model saved in browser storage'))
+        .catch(e => toast('OPFS save failed: ' + e.message));
     }
   } catch (e) {
     engine = null; renderModelState();
     keepAwake(false);
-    errBox.textContent = '로드 실패: ' + e.message +
-      '\n\n확인 사항: ① 양자화 코드로 만든 parallel_ssd GGUF인지 ② Chrome/Edge 등 WebGPU 브라우저인지 ' +
-      '③ GPU 메모리 약 2.5GB 여유가 있는지 (다른 GPU 탭 종료)';
+    errBox.textContent = 'Load failed: ' + e.message +
+      '\n\nCheck: 1) it is a parallel_ssd GGUF from your quantization code 2) a WebGPU browser (Chrome/Edge/Safari 26+) ' +
+      '3) about 2.5GB of GPU memory is free (close other GPU tabs)';
     errBox.classList.add('show');
     $('#loadProgress').classList.remove('show');
   }
@@ -696,14 +696,14 @@ function runJavascript(code) {
         }
       };`;
     const worker = new Worker(URL.createObjectURL(new Blob([workerSrc], { type: 'text/javascript' })));
-    const timer = setTimeout(() => { worker.terminate(); resolve('Error: 실행 시간 초과 (10초)'); }, 10000);
+    const timer = setTimeout(() => { worker.terminate(); resolve('Error: execution timed out (10s)'); }, 10000);
     worker.onmessage = e => {
       clearTimeout(timer); worker.terminate();
       const d = e.data;
       const out = [...d.logs];
       if (d.ok) { if (d.result !== undefined) out.push('=> ' + d.result); }
       else out.push('Error: ' + d.error);
-      resolve(out.join('\n') || '(출력 없음)');
+      resolve(out.join('\n') || '(no output)');
     };
     worker.onerror = e => { clearTimeout(timer); worker.terminate(); resolve('Error: ' + e.message); };
     worker.postMessage(code);
@@ -716,10 +716,10 @@ async function executeTool(conv, name, args) {
     case 'list_files':
       return (conv.files || []).length
         ? conv.files.map(f => `${f.name} (${new Blob([f.content]).size} bytes)`).join('\n')
-        : '(워크스페이스가 비어 있습니다)';
+        : '(workspace is empty)';
     case 'read_file': {
       const f = (conv.files || []).find(x => x.name === args.path);
-      return f ? f.content.slice(0, 12000) : `Error: 파일이 없습니다: ${args.path}`;
+      return f ? f.content.slice(0, 12000) : `Error: file not found: ${args.path}`;
     }
     case 'write_file': {
       const path = String(args.path || 'output.txt').replace(/[\\/:*?"<>|]/g, '_');
@@ -728,10 +728,10 @@ async function executeTool(conv, name, args) {
       if (existing) existing.content = String(args.content ?? '');
       else conv.files.push({ name: path, content: String(args.content ?? '') });
       saveConvs(); renderWorkspace();
-      return `파일을 저장했습니다: ${path} (${new Blob([String(args.content ?? '')]).size} bytes)`;
+      return `Saved file: ${path} (${new Blob([String(args.content ?? '')]).size} bytes)`;
     }
     case 'current_datetime': return new Date().toLocaleString('ko-KR', { dateStyle: 'full', timeStyle: 'medium' });
-    default: return `Error: 알 수 없는 도구: ${name}`;
+    default: return `Error: unknown tool: ${name}`;
   }
 }
 function parseToolCalls(text) {
@@ -759,7 +759,7 @@ async function prefill(tokens, label) {
     logits = await engine.forward(tokens[i], i === tokens.length - 1);
     if (i % 8 === 7 || i === tokens.length - 1) {
       const rate = (i + 1) / ((performance.now() - t0) / 1000);
-      setStatus(`${label} ${i + 1}/${tokens.length} 토큰 · ${rate.toFixed(1)} tok/s`, (i + 1) / tokens.length);
+      setStatus(`${label} ${i + 1}/${tokens.length} tokens · ${rate.toFixed(1)} tok/s`, (i + 1) / tokens.length);
       await engine.sync();
       await new Promise(r => setTimeout(r, 0));
     }
@@ -770,7 +770,7 @@ async function prefill(tokens, label) {
 function setGenerating(on) {
   generating = on;
   $('#sendBtn').innerHTML = on ? ICONS.stop : ICONS.send;
-  $('#sendBtn').title = on ? '중지' : '보내기';
+  $('#sendBtn').title = on ? 'Stop' : 'Send';
   updateSendEnabled();
 }
 function updateSendEnabled() {
@@ -785,14 +785,14 @@ async function generateResponse(conv, assistantMsg, userText) {
     engine.reset();
     const promptTokens = renderFullPrompt(conv);
     if (promptTokens.length >= engine.ctxLen)
-      throw new Error(`프롬프트가 컨텍스트(${engine.ctxLen} 토큰)를 초과합니다 (${promptTokens.length} 토큰). 새 대화를 시작하거나 내용을 줄여주세요.`);
+      throw new Error(`Prompt exceeds the context (${engine.ctxLen} tokens): ${promptTokens.length} tokens. Start a new chat or shorten it.`);
     session = { convId: conv.id, systemKey: key, needsEot: false };
-    logits = await prefill(promptTokens, '프롬프트 처리 중');
+    logits = await prefill(promptTokens, 'Processing prompt');
   } else {
     const suffix = appendUserTokens(conv, userText);
     if (engine.pos + suffix.length >= engine.ctxLen)
-      throw new Error('컨텍스트 한계에 도달했습니다. 새 대화를 시작해주세요.');
-    logits = await prefill(suffix, '프롬프트 처리 중');
+      throw new Error('Context limit reached. Please start a new chat.');
+    logits = await prefill(suffix, 'Processing prompt');
     session.needsEot = false;
   }
   const maxTokens = conv.mode === 'work' ? settings.maxTokensWork : settings.maxTokensChat;
@@ -849,7 +849,7 @@ async function generateResponse(conv, assistantMsg, userText) {
         const inject = engine.tokenizer.encode('\n\nAnswer:');
         textPart.text += '\n\nAnswer:';
         renderNow(true);
-        logits = await prefill(inject, 'Answer 강제 주입');
+        logits = await prefill(inject, 'Forcing Answer');
         decodeMs += performance.now() - tSample;
         continue;
       }
@@ -877,7 +877,7 @@ async function generateResponse(conv, assistantMsg, userText) {
             part.status = approved ? 'running' : 'error';
             renderNow(true);
             result = approved ? await executeTool(conv, call.name, call.args)
-                               : '사용자가 실행을 거부했습니다.';
+                               : 'User rejected execution.';
           } else {
             result = await executeTool(conv, call.name, call.args);
           }
@@ -893,7 +893,7 @@ async function generateResponse(conv, assistantMsg, userText) {
         if (endToken === sp.eom_id) suffix.push(sp.eom_id);
         suffix.push(...turnTokens('ipython', resultText), ...assistantHeaderTokens());
         if (engine.pos + suffix.length >= engine.ctxLen) { session.needsEot = true; break; }
-        logits = await prefill(suffix, '도구 결과 처리 중');
+        logits = await prefill(suffix, 'Processing tool result');
         continue;
       }
       // unparseable tool call: show raw and finish
@@ -902,13 +902,13 @@ async function generateResponse(conv, assistantMsg, userText) {
       break;
     }
     session.needsEot = endToken !== sp.eot_id;
-    if (endToken === 'maxtokens') assistantMsg.meta = (assistantMsg.meta || '') + ' 최대 토큰 도달.';
-    if (endToken === 'ctxfull') assistantMsg.meta = (assistantMsg.meta || '') + ' 컨텍스트 가득 참.';
+    if (endToken === 'maxtokens') assistantMsg.meta = (assistantMsg.meta || '') + ' Max tokens reached.';
+    if (endToken === 'ctxfull') assistantMsg.meta = (assistantMsg.meta || '') + ' Context full.';
     break;
   }
   const tokPerSec = decodeMs > 0 ? (decodeTokens / (decodeMs / 1000)) : 0;
-  assistantMsg.meta = `${generated} 토큰 · ${tokPerSec.toFixed(1)} tok/s · 추론 ${REASONING_INFO[conv.reasoning][0]}` +
-    (toolRounds ? ` · 도구 ${toolRounds}라운드` : '') + (assistantMsg.meta || '');
+  assistantMsg.meta = `${generated} tokens · ${tokPerSec.toFixed(1)} tok/s · reasoning ${REASONING_INFO[conv.reasoning][0]}` +
+    (toolRounds ? ` · ${toolRounds} tool rounds` : '') + (assistantMsg.meta || '');
   renderWorkspace();
 }
 async function sendMessage(textOverride) {
@@ -916,7 +916,7 @@ async function sendMessage(textOverride) {
   let text = (textOverride !== undefined ? textOverride : input.value).trim();
   if (generating) return;
   if (!text && pendingAttachments.length === 0) return;
-  if (!engine) { openLoadModal(); toast('먼저 모델을 불러오세요'); return; }
+  if (!engine) { openLoadModal(); toast('Load a model first'); return; }
   let conv = activeConv();
   if (!conv) {
     conv = {
@@ -936,10 +936,10 @@ async function sendMessage(textOverride) {
         const ex = conv.files.find(f => f.name === a.name);
         if (ex) ex.content = a.content; else conv.files.push(a);
       }
-      text += (text ? '\n' : '') + pendingAttachments.map(a => `[첨부 파일: ${a.name}]`).join('\n');
+      text += (text ? '\n' : '') + pendingAttachments.map(a => `[Attached file: ${a.name}]`).join('\n');
     } else {
       for (const a of pendingAttachments)
-        text += `\n\n--- 파일: ${a.name} ---\n${a.content.slice(0, 12000)}`;
+        text += `\n\n--- File: ${a.name} ---\n${a.content.slice(0, 12000)}`;
     }
     pendingAttachments = [];
     renderAttachments(); renderWorkspace();
@@ -963,7 +963,7 @@ async function sendMessage(textOverride) {
     else {
       assistantMsg.parts = assistantMsg.parts && assistantMsg.parts.length ? assistantMsg.parts : [{ type: 'text', text: '' }];
       const lastText = assistantMsg.parts.filter(p => p.type === 'text').pop();
-      if (lastText) lastText.text += `\n\n⚠️ 오류: ${e.message}`;
+      if (lastText) lastText.text += `\n\n⚠️ Error: ${e.message}`;
       session = null;
     }
   } finally {
@@ -1002,18 +1002,18 @@ function selectConv(id) {
 }
 async function handleAttachFiles(fileList) {
   for (const file of fileList) {
-    if (file.size > 2 * 1024 * 1024) { toast(`${file.name}: 2MB 초과 파일은 건너뜁니다`); continue; }
+    if (file.size > 2 * 1024 * 1024) { toast(`${file.name}: file over 2MB skipped`); continue; }
     try {
       const content = await file.text();
       pendingAttachments.push({ name: file.name, content });
-    } catch (e) { toast(`${file.name} 읽기 실패`); }
+    } catch (e) { toast(`${file.name} read failed`); }
   }
   renderAttachments(); updateSendEnabled();
 }
 function init() {
   $('#closeSidebar').innerHTML = ICONS.panel;
   $('#openSidebar').innerHTML = ICONS.menu;
-  $('#newChatBtn').innerHTML = ICONS.edit + ' 새 대화';
+  $('#newChatBtn').innerHTML = ICONS.edit + ' New chat';
   $('#modelBtnChevron').innerHTML = ICONS.chevD;
   $('#workspaceBtn').innerHTML = ICONS.folder;
   $('#settingsBtn').innerHTML = ICONS.settings;
@@ -1083,7 +1083,7 @@ function init() {
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); sendMessage(); }
   });
   $('#sendBtn').addEventListener('click', () => {
-    if (generating) { stopRequested = true; toast('중지 중…'); }
+    if (generating) { stopRequested = true; toast('Stopping…'); }
     else sendMessage();
   });
   $('#reasoningPill').addEventListener('click', e => {
@@ -1132,7 +1132,7 @@ function init() {
     if (codeBtn) {
       const code = codeBtn.closest('pre').querySelector('code').textContent;
       await navigator.clipboard.writeText(code).catch(() => {});
-      toast('코드를 복사했습니다');
+      toast('Code copied');
       return;
     }
     const approve = e.target.closest('[data-approve]'), reject = e.target.closest('[data-reject]');
@@ -1160,7 +1160,7 @@ function init() {
       const text = msg.role === 'user' ? msg.content
         : (msg.parts || []).filter(p => p.type === 'text').map(p => p.text).join('');
       await navigator.clipboard.writeText(text).catch(() => {});
-      toast('복사했습니다');
+      toast('Copied');
     } else if (act.dataset.act === 'edit') {
       conv.messages = conv.messages.slice(0, idx);
       session = null;
@@ -1181,7 +1181,7 @@ function init() {
       catch (err) {
         if (err.message === '__STOPPED__') { session = null; }
         else {
-          assistantMsg.parts = [{ type: 'text', text: '⚠️ 오류: ' + err.message }];
+          assistantMsg.parts = [{ type: 'text', text: '⚠️ Error: ' + err.message }];
           session = null;
         }
       } finally {
