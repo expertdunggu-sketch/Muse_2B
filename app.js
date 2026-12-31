@@ -245,6 +245,28 @@ function toolCardHtml(part, msgIdx, partIdx) {
         <button class="btn" data-reject="${part.approvalId}">거부</button></div>` : ''}
     </div></div>`;
 }
+
+function splitThinking(text, reasoning, streaming) {
+  // 학습 포맷: 풀이 + "\n\nAnswer: X" → thinking 블록과 최종 답 분리
+  const m = text.match(/\n\nAnswer:\s*/g);
+  if (m && m.length) {
+    const idx = text.lastIndexOf(m[m.length - 1]);
+    const think = text.slice(0, idx).trim();
+    const answer = text.slice(idx + m[m.length - 1].length).trim();
+    if (think) return { think, answer };
+    return { think: '', answer: text.replace(/^Answer:\s*/, '') };
+  }
+  if (streaming && (reasoning === 'medium' || reasoning === 'high') && text.trim())
+    return { think: text, answer: '' };
+  return { think: '', answer: text };
+}
+function thinkingHtml(think, streaming, hasAnswer) {
+  const label = streaming && !hasAnswer ? '생각 중…' : '추론 과정';
+  const collapsed = hasAnswer && !streaming ? ' collapsed' : '';
+  return `<div class="thinking${collapsed}">
+    <button class="thinking-head" data-think-toggle>${ICONS.brain}<span>${label}</span>${ICONS.chevD}</button>
+    <div class="thinking-body md">${renderMarkdown(think)}</div></div>`;
+}
 function messageHtml(msg, idx) {
   if (msg.role === 'user') {
     return `<div class="msg user" data-msg="${idx}">
@@ -257,7 +279,11 @@ function messageHtml(msg, idx) {
   const parts = msg.parts || [{ type: 'text', text: msg.content || '' }];
   let body = '';
   parts.forEach((p, pi) => {
-    if (p.type === 'text') { if (p.text) body += `<div class="md">${renderMarkdown(p.text)}</div>`; }
+    if (p.type === 'text' && p.text) {
+      const { think, answer } = splitThinking(p.text, msg.reasoning, msg.streaming);
+      if (think) body += thinkingHtml(think, msg.streaming, !!answer);
+      if (answer) body += `<div class="md">${renderMarkdown(answer)}</div>`;
+    }
     else if (p.type === 'tool') body += toolCardHtml(p, idx, pi);
   });
   if (msg.streaming && !body) body = '<div class="typing"><span></span><span></span><span></span></div>';
@@ -271,6 +297,10 @@ function messageHtml(msg, idx) {
         <button data-act="regen" data-idx="${idx}" title="다시 생성">${ICONS.refresh}</button>
       </div></div></div>`;
 }
+document.addEventListener('click', e => {
+  const head = e.target.closest('[data-think-toggle]');
+  if (head) head.parentElement.classList.toggle('collapsed');
+});
 function renderThread(scroll = true) {
   const conv = activeConv();
   renderEmpty();
@@ -918,7 +948,7 @@ async function sendMessage(textOverride) {
   conv.messages.push(userMsg);
   if (!conv.title) conv.title = text.replace(/\s+/g, ' ').slice(0, 42);
   conv.updated = Date.now();
-  const assistantMsg = { role: 'assistant', parts: [], streaming: true };
+  const assistantMsg = { role: 'assistant', parts: [], streaming: true, reasoning: conv.reasoning };
   conv.messages.push(assistantMsg);
   input.value = ''; autoResize(); updateSendEnabled();
   saveConvs(); renderSidebar(); renderThread(true);
@@ -1141,7 +1171,7 @@ function init() {
       if (userIdx < 0 || conv.messages[userIdx].role !== 'user') return;
       const userText = conv.messages[userIdx].content;
       conv.messages = conv.messages.slice(0, userIdx + 1);
-      const assistantMsg = { role: 'assistant', parts: [], streaming: true };
+      const assistantMsg = { role: 'assistant', parts: [], streaming: true, reasoning: conv.reasoning };
       conv.messages.push(assistantMsg);
       session = null;
       saveConvs(); renderThread(true);
