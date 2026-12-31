@@ -221,6 +221,8 @@ function renderEmpty() {
   $('#thread').style.display = empty ? 'none' : 'flex';
   if (!empty) return;
   const mode = currentMode();
+  if (renderEmpty._mode === mode && $('#emptyState').innerHTML) return;
+  renderEmpty._mode = mode;
   $('#emptyState').innerHTML = `
     <h1>${mode === 'work' ? 'What should we work on?' : 'How can I help?'}</h1>
     <p>${mode === 'work'
@@ -297,7 +299,7 @@ function messageHtml(msg, idx) {
   const meta = msg.meta ? `<div class="msg-meta">${esc(msg.meta)}</div>` : '';
   const dbg = (settings.showPrompt && msg.debugPrompt)
     ? `<details class="dbg-prompt"><summary>system prompt</summary><pre>${esc(msg.debugPrompt)}</pre></details>` : '';
-  return `<div class="msg assistant${enterCls(msg)}" data-msg="${idx}">
+  return `<div class="msg assistant${enterCls(msg)}${msg.streaming ? ' streaming' : ''}" data-msg="${idx}">
     <div class="avatar">H</div>
     <div class="assistant-body">${dbg}${body}${meta}
       <div class="msg-actions">
@@ -414,7 +416,7 @@ function switchHtml(key) {
   return `<label class="switch"><input type="checkbox" data-set-bool="${key}" ${settings[key] ? 'checked' : ''}><span class="track"></span></label>`;
 }
 function sliderHtml(key, label, min, max, step) {
-  return `<div class="slider-row"><div class="sl-head"><span class="${streaming && !hasAnswer ? 'shimmer' : ''}">${label}</span>
+  return `<div class="slider-row"><div class="sl-head"><span>${label}</span>
     <span class="sl-val" id="slv-${key}">${settings[key]}</span></div>
     <input type="range" data-set-num="${key}" min="${min}" max="${max}" step="${step}" value="${settings[key]}"></div>`;
 }
@@ -1240,3 +1242,93 @@ function init() {
   setTimeout(() => { if (!engine) openLoadModal(); }, 350);
 }
 document.addEventListener('DOMContentLoaded', init);
+
+/* ================= Motion v3: direct manipulation ================= */
+document.addEventListener('DOMContentLoaded', () => {
+  const toggle = $('#modeToggle');
+  // --- draggable Chat|Work thumb with velocity stretch + snap ---
+  let drag = null;
+  toggle.addEventListener('pointerdown', e => {
+    const r = toggle.getBoundingClientRect();
+    drag = { x0: e.clientX, t0: performance.now(), moved: false, rect: r,
+             start: toggle.dataset.mode === 'work' ? 1 : 0, vx: 0, lastX: e.clientX, lastT: performance.now() };
+    toggle.setPointerCapture(e.pointerId);
+  });
+  toggle.addEventListener('pointermove', e => {
+    if (!drag) return;
+    const half = drag.rect.width / 2;
+    const dx = e.clientX - drag.x0;
+    if (Math.abs(dx) > 4) drag.moved = true;
+    if (!drag.moved) return;
+    const now = performance.now();
+    drag.vx = (e.clientX - drag.lastX) / Math.max(1, now - drag.lastT);
+    drag.lastX = e.clientX; drag.lastT = now;
+    let p = drag.start + dx / half;               // 0..1 across the track
+    p = p < 0 ? p * 0.35 : p > 1 ? 1 + (p - 1) * 0.35 : p;  // rubber band
+    toggle.classList.add('dragging');
+    toggle.style.setProperty('--thumb-p', p.toFixed(3));
+    toggle.style.setProperty('--thumb-stretch', (1 + Math.min(0.22, Math.abs(drag.vx) * 0.16)).toFixed(3));
+  });
+  const endDrag = e => {
+    if (!drag) return;
+    const wasDrag = drag.moved;
+    const half = drag.rect.width / 2;
+    let p = drag.start + (e.clientX - drag.x0) / half + drag.vx * 0.18;
+    drag = null;
+    toggle.classList.remove('dragging');
+    toggle.style.removeProperty('--thumb-p');
+    toggle.style.removeProperty('--thumb-stretch');
+    if (!wasDrag) return;
+    toggle.dataset.suppressClick = '1';
+    e.preventDefault(); e.stopPropagation();
+    const target = p > 0.5 ? 'work' : 'chat';
+    if (target !== currentMode()) (target === 'work' ? $('#modeWork') : $('#modeChat')).click();
+    else toggle.dataset.mode = target;
+  };
+  toggle.addEventListener('pointerup', endDrag);
+  toggle.addEventListener('pointercancel', endDrag);
+  toggle.addEventListener('click', e => { if (toggle.dataset.suppressClick) { e.stopPropagation(); delete toggle.dataset.suppressClick; } }, true);
+
+  // --- scrim behind mobile sidebar / settings drawer ---
+  const scrim = document.createElement('div');
+  scrim.id = 'scrim';
+  document.body.appendChild(scrim);
+  const syncScrim = () => {
+    const drawerOpen = $('#settingsDrawer').classList.contains('show');
+    const sideOpen = innerWidth <= 900 && !$('#sidebar').classList.contains('hidden');
+    scrim.classList.toggle('show', drawerOpen || sideOpen);
+  };
+  new MutationObserver(syncScrim).observe($('#settingsDrawer'), { attributes: true, attributeFilter: ['class'] });
+  new MutationObserver(syncScrim).observe($('#sidebar'), { attributes: true, attributeFilter: ['class'] });
+  scrim.addEventListener('click', () => {
+    $('#settingsDrawer').classList.remove('show');
+    if (innerWidth <= 900) $('#sidebar').classList.add('hidden');
+  });
+
+  // --- swipe to close: drawer (right) and sidebar (left, mobile) ---
+  const swipeClose = (el, dir, close) => {
+    let sx = null, dx = 0;
+    el.addEventListener('touchstart', e => { sx = e.touches[0].clientX; dx = 0; }, { passive: true });
+    el.addEventListener('touchmove', e => {
+      if (sx === null) return;
+      dx = (e.touches[0].clientX - sx) * dir;
+      if (dx > 0) { el.style.transition = 'none'; el.style.transform = `translateX(${dx * dir}px)`; }
+    }, { passive: true });
+    el.addEventListener('touchend', () => {
+      el.style.transition = ''; el.style.transform = '';
+      if (dx > 70) close();
+      sx = null; dx = 0;
+    });
+  };
+  swipeClose($('#settingsDrawer'), 1, () => $('#settingsDrawer').classList.remove('show'));
+  swipeClose($('#sidebar'), -1, () => { if (innerWidth <= 900) $('#sidebar').classList.add('hidden'); });
+
+  // --- send/stop icon morph pop ---
+  const sendBtn = $('#sendBtn');
+  new MutationObserver(() => {
+    sendBtn.classList.remove('morph');
+    void sendBtn.offsetWidth;
+    sendBtn.classList.add('morph');
+  }).observe(sendBtn, { childList: true });
+});
+
