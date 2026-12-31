@@ -327,6 +327,7 @@ function updateAssistantDom(idx) {
 function renderMode() {
   const mode = currentMode();
   $('#modeChat').classList.toggle('active', mode === 'chat');
+  $('#modeToggle').dataset.mode = mode;
   $('#modeWork').classList.toggle('active', mode === 'work');
   $('#workspaceBtn').style.display = mode === 'work' ? '' : 'none';
   $('#toolsPill').style.display = mode === 'work' ? '' : 'none';
