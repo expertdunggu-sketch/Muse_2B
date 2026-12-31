@@ -97,7 +97,7 @@ function renderMarkdown(text) {
 /* ---------------- state ---------------- */
 const DEFAULT_SETTINGS = {
   theme: 'system', template: 'llama', identity: true, customSystem: '',
-  reasoningChat: 'off', reasoningWork: 'high',
+  reasoningChat: 'medium', reasoningWork: 'high',
   budgetForcing: true, budgetMedium: 512, budgetHigh: 1536,
   temperature: 0.7, topP: 0.9, topK: 40, repetitionPenalty: 1.05,
   maxTokensChat: 1024, maxTokensWork: 4096, seed: -1,
