@@ -405,3 +405,54 @@ body::after{width:48vmax;height:48vmax;bottom:-20vmax;left:-14vmax;
   #sidebar{transform:translateX(0);transition:transform .8s var(--spring)}
   #sidebar.hidden{margin-left:0;transform:translateX(-105%)}
 }
+
+/* ============ Motion v3 ============ */
+#modeToggle{touch-action:none;cursor:grab}
+#modeToggle.dragging{cursor:grabbing}
+#modeToggle.dragging::before{transition:none;
+  transform:translateX(calc(var(--thumb-p,0) * 100%)) scaleX(var(--thumb-stretch,1))}
+#scrim{position:fixed;inset:0;background:rgba(16,18,28,.34);z-index:65;opacity:0;pointer-events:none;
+  -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);
+  transition:opacity .55s var(--ease)}
+#scrim.show{opacity:1;pointer-events:auto}
+#settingsDrawer{z-index:70}
+@media (max-width:900px){#sidebar{z-index:66}}
+/* send/stop morph */
+#sendBtn.morph svg{animation:morph .5s var(--spring-snappy)}
+@keyframes morph{0%{transform:scale(.4) rotate(-40deg);opacity:0}100%{transform:none;opacity:1}}
+/* streaming tail fade */
+.msg.assistant.streaming .assistant-body{
+  -webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 34px),rgba(0,0,0,.35));
+  mask-image:linear-gradient(to bottom,#000 calc(100% - 34px),rgba(0,0,0,.35))}
+/* empty-state crossfade on mode switch */
+#emptyState h1{animation:blurIn .7s var(--spring)}
+#emptyState p{animation:blurIn .7s var(--spring) .04s backwards}
+@keyframes blurIn{from{opacity:0;transform:translateY(8px);filter:blur(6px)}
+  to{opacity:1;transform:none;filter:blur(0)}}
+/* conversation list stagger */
+.conv-item{animation:rise .6s var(--spring) backwards}
+.conv-item:nth-child(2){animation-delay:.03s}.conv-item:nth-child(3){animation-delay:.06s}
+.conv-item:nth-child(4){animation-delay:.09s}.conv-item:nth-child(5){animation-delay:.12s}
+.conv-item:nth-child(6){animation-delay:.15s}
+/* attachment chips pop in */
+.attach-chip{animation:pop .5s var(--spring-snappy)}
+/* liquid progress fill */
+.progress>div{background:linear-gradient(100deg,var(--accent) 40%,var(--muted) 50%,var(--accent) 60%);
+  background-size:220% 100%;animation:shimmer 1.6s linear infinite;border-radius:99px}
+/* workspace panel slides instead of popping */
+#workspacePanel{display:flex;width:0;flex:0 0 0;opacity:0;overflow:hidden;border-left:none;
+  transition:width .8s var(--spring),flex-basis .8s var(--spring),opacity .45s var(--ease)}
+#workspacePanel.show{width:320px;flex:0 0 320px;opacity:1;border-left:1px solid var(--glass-border)}
+@media (max-width:900px){
+  #workspacePanel{position:fixed;right:0;height:100dvh;width:320px;flex:none;z-index:64;
+    transform:translateX(105%);transition:transform .8s var(--spring),opacity .45s var(--ease)}
+  #workspacePanel.show{transform:none;width:320px}
+}
+/* message actions glide */
+.msg-actions{transform:translateY(3px);transition:opacity .35s var(--ease),transform .5s var(--spring)}
+.msg:hover .msg-actions{transform:none}
+/* tool card expand */
+.tool-body{display:grid;grid-template-rows:0fr;opacity:0;border-top:none;
+  transition:grid-template-rows .7s var(--spring),opacity .4s var(--ease)}
+.tool-body>*{overflow:hidden;min-height:0}
+.tool-card.open .tool-body{display:grid;grid-template-rows:1fr;opacity:1}
