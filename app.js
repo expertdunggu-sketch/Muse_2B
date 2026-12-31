@@ -290,7 +290,19 @@ function messageHtml(msg, idx) {
   parts.forEach((p, pi) => {
     if (p.type === 'thinking' && p.text) {
       const hasAnswer = parts.some(q => q.type === 'answer' && q.text);
-      body += thinkingHtml(p.text, msg.streaming, hasAnswer);
+      if (!hasAnswer && !msg.streaming) {
+        // finished without an answer channel: separate at render time too
+        const paras = p.text.trim().split(/\n\s*\n/);
+        if (p.text.length > 400 && paras.length > 1) {
+          const ans = paras.pop().trim();
+          body += thinkingHtml(paras.join('\n\n').trim(), false, true);
+          body += `<div class="md">${renderMarkdown(ans)}</div>`;
+        } else {
+          body += `<div class="md">${renderMarkdown(p.text.trim())}</div>`;
+        }
+      } else {
+        body += thinkingHtml(p.text, msg.streaming, hasAnswer);
+      }
     }
     else if ((p.type === 'answer' || p.type === 'text') && p.text) {
       if (p.type === 'answer') body += `<div class="md">${renderMarkdown(p.text)}</div>`;
