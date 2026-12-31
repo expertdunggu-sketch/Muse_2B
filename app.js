@@ -288,10 +288,17 @@ function messageHtml(msg, idx) {
   const parts = msg.parts || [{ type: 'text', text: msg.content || '' }];
   let body = '';
   parts.forEach((p, pi) => {
-    if (p.type === 'text' && p.text) {
-      const { think, answer } = splitThinking(p.text, msg.reasoning, msg.streaming);
-      if (think) body += thinkingHtml(think, msg.streaming, !!answer);
-      if (answer) body += `<div class="md">${renderMarkdown(answer)}</div>`;
+    if (p.type === 'thinking' && p.text) {
+      const hasAnswer = parts.some(q => q.type === 'answer' && q.text);
+      body += thinkingHtml(p.text, msg.streaming, hasAnswer);
+    }
+    else if ((p.type === 'answer' || p.type === 'text') && p.text) {
+      if (p.type === 'answer') body += `<div class="md">${renderMarkdown(p.text)}</div>`;
+      else {
+        const { think, answer } = splitThinking(p.text, msg.reasoning, msg.streaming);
+        if (think) body += thinkingHtml(think, msg.streaming, !!answer);
+        if (answer) body += `<div class="md">${renderMarkdown(answer)}</div>`;
+      }
     }
     else if (p.type === 'tool') body += toolCardHtml(p, idx, pi);
   });
@@ -509,15 +516,42 @@ async function opfsModelFile() {
     const root = await navigator.storage.getDirectory();
     const fh = await root.getFileHandle('hybrid-model.gguf');
     const f = await fh.getFile();
-    return f.size > 0 ? f : null;
+    const expected = +(localStorage.getItem('hybrid2b.opfsSize') || 0);
+    if (f.size === 0 || (expected && f.size !== expected)) {
+      // partial/corrupt save from an interrupted copy: remove it
+      await root.removeEntry('hybrid-model.gguf').catch(() => {});
+      localStorage.removeItem('hybrid2b.opfsSize');
+      return null;
+    }
+    return f;
   } catch (e) { return null; }
 }
-async function opfsSaveModel(file) {
+async function opfsSaveModel(file, onProgress) {
+  if (navigator.storage.persist) await navigator.storage.persist().catch(() => {});
+  if (navigator.storage.estimate) {
+    const { quota = 0, usage = 0 } = await navigator.storage.estimate();
+    if (quota && quota - usage < file.size * 1.05)
+      throw new Error(`browser storage quota too small (${fmtBytes(quota - usage)} free, need ${fmtBytes(file.size)}). ` +
+        'iPhone Safari usually allows far less than the 2.2GB model.');
+  }
   const root = await navigator.storage.getDirectory();
   const fh = await root.getFileHandle('hybrid-model.gguf', { create: true });
   const writable = await fh.createWritable();
-  await file.stream().pipeTo(writable);
-  if (navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  try {
+    const CH = 8 * 1024 * 1024;
+    for (let off = 0; off < file.size; off += CH) {
+      const buf = await file.slice(off, Math.min(file.size, off + CH)).arrayBuffer();
+      await writable.write(buf);
+      if (onProgress) onProgress(Math.min(1, (off + CH) / file.size));
+    }
+    await writable.close();
+  } catch (e) {
+    await writable.abort().catch(() => {});
+    await root.removeEntry('hybrid-model.gguf').catch(() => {});
+    localStorage.removeItem('hybrid2b.opfsSize');
+    throw e;
+  }
+  localStorage.setItem('hybrid2b.opfsSize', String(file.size));
 }
 async function openLoadModal() {
   $('#loadOverlay').classList.add('show');
@@ -598,7 +632,7 @@ async function loadModelFile(file) {
     setTimeout(() => $('#loadOverlay').classList.remove('show'), 450);
     if ($('#opfsSave').checked) {
       toast('Copying model to browser storage…');
-      opfsSaveModel(file).then(() => toast('Model saved in browser storage'))
+      opfsSaveModel(file, f => setP(f, 'Copying model to browser storage…')).then(() => toast('Model saved in browser storage'))
         .catch(e => toast('OPFS save failed: ' + e.message));
     }
   } catch (e) {
@@ -641,7 +675,8 @@ function assistantHistoryTokens(msg) {
   const ids = [...assistantHeaderTokens()];
   const parts = msg.parts || [{ type: 'text', text: msg.content || '' }];
   for (const p of parts) {
-    if (p.type === 'text') ids.push(...tok.encode(p.text));
+    if (p.type === 'thinking') ids.push(...tok.encode(p.text + '\n\nAnswer:'));
+    else if (p.type === 'answer' || p.type === 'text') ids.push(...tok.encode(p.text));
     else if (p.type === 'tool') {
       ids.push(sp.python_tag, ...tok.encode(JSON.stringify({ name: p.name, parameters: p.args })), sp.eom_id);
       ids.push(...turnTokens('ipython', String(p.result ?? '')));
@@ -662,7 +697,7 @@ function renderFullPrompt(conv) {
     if (sys) text += sys + '\n\n';
     for (const msg of msgs) {
       if (msg.role === 'user') text += `${u} ${msg.content}\n`;
-      else text += `${a} ${(msg.parts || []).filter(p => p.type === 'text').map(p => p.text).join('') || msg.content || ''}\n`;
+      else text += `${a} ${(msg.parts || []).filter(p => p.text).map(p => p.type === 'thinking' ? p.text + '\n\nAnswer:' : p.text).join('') || msg.content || ''}\n`;
     }
     text += `${a}`;
     return tok.encode(text);
@@ -816,7 +851,7 @@ async function generateResponse(conv, assistantMsg, userText) {
   let generated = 0, toolRounds = 0, forced = false;
   let decodeMs = 0, decodeTokens = 0;
   const stopStrings = settings.template === 'qa' ? ['\nQ:'] : settings.template === 'plain' ? ['\nUser:'] : [];
-  assistantMsg.parts = [{ type: 'text', text: '' }];
+  assistantMsg.parts = [];
   assistantMsg.debugPrompt = systemBody(conv);
   const msgIdx = conv.messages.indexOf(assistantMsg);
   let lastRender = 0;
@@ -828,9 +863,27 @@ async function generateResponse(conv, assistantMsg, userText) {
     // one generation segment (until stop token / tool call / limits)
     const streamDec = engine.tokenizer.makeStreamDecoder();
     let segmentText = '', inTool = false, toolText = '', endToken = null;
-    const textPart = assistantMsg.parts[assistantMsg.parts.length - 1].type === 'text'
-      ? assistantMsg.parts[assistantMsg.parts.length - 1]
-      : (() => { const p = { type: 'text', text: '' }; assistantMsg.parts.push(p); return p; })();
+    // separate output channels: thinking vs answer (split at the Answer: marker)
+    const reasoningOn = conv.reasoning === 'medium' || conv.reasoning === 'high';
+    const thinkPart = reasoningOn ? { type: 'thinking', text: '' } : null;
+    const answerPart = { type: reasoningOn ? 'answer' : 'text', text: '' };
+    if (thinkPart) assistantMsg.parts.push(thinkPart);
+    assistantMsg.parts.push(answerPart);
+    const syncChannels = () => {
+      if (!thinkPart) { answerPart.text = segmentText; return; }
+      const m = segmentText.match(/\n\nAnswer:\s*/);
+      if (m) {
+        thinkPart.text = segmentText.slice(0, m.index);
+        answerPart.text = segmentText.slice(m.index + m[0].length);
+      } else if (segmentText.startsWith('Answer:')) {
+        thinkPart.text = '';
+        answerPart.text = segmentText.replace(/^Answer:\s*/, '');
+      } else {
+        thinkPart.text = segmentText;
+        answerPart.text = '';
+      }
+    };
+    const textPart = answerPart; // budget/stop logic reads combined via segmentText
     for (;;) {
       if (stopRequested) { endToken = 'stopped'; break; }
       const tSample = performance.now();
@@ -847,20 +900,22 @@ async function generateResponse(conv, assistantMsg, userText) {
       generated++; decodeTokens++;
       const piece = streamDec.push(tok);
       if (inTool) toolText += piece;
-      else { segmentText += piece; textPart.text += piece; }
+      else { segmentText += piece; syncChannels(); }
       renderNow(false);
       if (stopStrings.some(s => segmentText.endsWith(s))) {
-        textPart.text = textPart.text.slice(0, -stopStrings.find(s => segmentText.endsWith(s)).length);
+        segmentText = segmentText.slice(0, -stopStrings.find(s => segmentText.endsWith(s)).length);
+        syncChannels();
         endToken = 'stopstring'; break;
       }
       if (generated >= maxTokens) { endToken = 'maxtokens'; break; }
       if (engine.pos >= engine.ctxLen - 1) { endToken = 'ctxfull'; break; }
       // budget forcing: inject "\n\nAnswer:" and continue
       if (budget > 0 && !forced && !inTool && generated >= budget &&
-          !textPart.text.includes('Answer:')) {
+          !segmentText.includes('Answer:')) {
         forced = true;
         const inject = engine.tokenizer.encode('\n\nAnswer:');
-        textPart.text += '\n\nAnswer:';
+        segmentText += '\n\nAnswer:';
+        syncChannels();
         renderNow(true);
         logits = await prefill(inject, 'Forcing Answer');
         decodeMs += performance.now() - tSample;
@@ -869,7 +924,7 @@ async function generateResponse(conv, assistantMsg, userText) {
       logits = await engine.forward(tok, true);
       decodeMs += performance.now() - tSample;
     }
-    textPart.text += inTool ? '' : streamDec.flush();
+    if (!inTool) { segmentText += streamDec.flush(); syncChannels(); }
     renderNow(true);
     // tool call handling
     if (inTool && endToken !== 'stopped' && toolRounds < settings.maxToolRounds) {
@@ -975,7 +1030,7 @@ async function sendMessage(textOverride) {
     if (e.message === '__STOPPED__') { session = null; }
     else {
       assistantMsg.parts = assistantMsg.parts && assistantMsg.parts.length ? assistantMsg.parts : [{ type: 'text', text: '' }];
-      const lastText = assistantMsg.parts.filter(p => p.type === 'text').pop();
+      const lastText = assistantMsg.parts.filter(p => p.text !== undefined).pop();
       if (lastText) lastText.text += `\n\n⚠️ Error: ${e.message}`;
       session = null;
     }
@@ -1074,7 +1129,7 @@ function init() {
   });
   $('#opfsLoadBtn').addEventListener('click', async () => {
     const f = await opfsModelFile();
-    if (f) { $('#opfsSave').checked = false; loadModelFile(new File([f], 'hybrid-model.gguf')); }
+    if (f) { $('#opfsSave').checked = false; loadModelFile(f); }
   });
   document.addEventListener('dragover', e => e.preventDefault());
   document.addEventListener('drop', e => {
@@ -1171,7 +1226,7 @@ function init() {
     const idx = +act.dataset.idx, msg = conv.messages[idx];
     if (act.dataset.act === 'copy') {
       const text = msg.role === 'user' ? msg.content
-        : (msg.parts || []).filter(p => p.type === 'text').map(p => p.text).join('');
+        : (msg.parts || []).filter(p => p.text).map(p => p.type === 'thinking' ? p.text + '\n\nAnswer:' : p.text).join('');
       await navigator.clipboard.writeText(text).catch(() => {});
       toast('Copied');
     } else if (act.dataset.act === 'edit') {
