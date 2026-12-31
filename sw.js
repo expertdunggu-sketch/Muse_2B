@@ -1,4 +1,4 @@
-const CACHE = 'hybrid2b-v2';
+const CACHE = 'hybrid2b-v3';
 const ASSETS = ['./', './index.html', './style.css', './engine.js', './app.js',
   './manifest.webmanifest', './icons/icon.svg'];
 self.addEventListener('install', e => {
