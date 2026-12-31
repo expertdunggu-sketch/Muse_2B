@@ -924,7 +924,20 @@ async function generateResponse(conv, assistantMsg, userText) {
       logits = await engine.forward(tok, true);
       decodeMs += performance.now() - tSample;
     }
-    if (!inTool) { segmentText += streamDec.flush(); syncChannels(); }
+    if (!inTool) {
+      segmentText += streamDec.flush(); syncChannels();
+      // model omitted the Answer: marker -> finalize separation anyway
+      if (thinkPart && thinkPart.text && !answerPart.text) {
+        const paras = thinkPart.text.trim().split(/\n\s*\n/);
+        if (thinkPart.text.length > 400 && paras.length > 1) {
+          answerPart.text = paras.pop().trim();
+          thinkPart.text = paras.join('\n\n').trim();
+        } else {
+          answerPart.text = thinkPart.text.trim();
+          thinkPart.text = '';
+        }
+      }
+    }
     renderNow(true);
     // tool call handling
     if (inTool && endToken !== 'stopped' && toolRounds < settings.maxToolRounds) {
