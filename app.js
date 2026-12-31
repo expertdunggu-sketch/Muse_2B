@@ -101,7 +101,7 @@ const DEFAULT_SETTINGS = {
   budgetForcing: true, budgetMedium: 512, budgetHigh: 1536,
   temperature: 0.7, topP: 0.9, topK: 40, repetitionPenalty: 1.05,
   maxTokensChat: 1024, maxTokensWork: 4096, seed: -1,
-  ctxLen: 4096, toolApproval: 'auto', maxToolRounds: 8, precision: 'auto',
+  ctxLen: 4096, toolApproval: 'auto', maxToolRounds: 8, precision: 'auto', showPrompt: false,
 };
 let settings = Object.assign({}, DEFAULT_SETTINGS);
 try { Object.assign(settings, JSON.parse(localStorage.getItem('hybrid2b.settings') || '{}')); } catch (e) {}
@@ -289,9 +289,11 @@ function messageHtml(msg, idx) {
   if (msg.streaming && !body) body = '<div class="typing"><span></span><span></span><span></span></div>';
   else if (msg.streaming) body += '<span class="cursor"></span>';
   const meta = msg.meta ? `<div class="msg-meta">${esc(msg.meta)}</div>` : '';
+  const dbg = (settings.showPrompt && msg.debugPrompt)
+    ? `<details class="dbg-prompt"><summary>system prompt</summary><pre>${esc(msg.debugPrompt)}</pre></details>` : '';
   return `<div class="msg assistant" data-msg="${idx}">
     <div class="avatar">H</div>
-    <div class="assistant-body">${body}${meta}
+    <div class="assistant-body">${dbg}${body}${meta}
       <div class="msg-actions">
         <button data-act="copy" data-idx="${idx}" title="Copy">${ICONS.copy}</button>
         <button data-act="regen" data-idx="${idx}" title="Regenerate">${ICONS.refresh}</button>
@@ -460,6 +462,7 @@ function renderSettings() {
     </select></div>
   <div class="set-row"><div>Model status<div class="set-desc">${engine ? esc(engineFileName) + ' · GPU ' + fmtBytes(engine.memBytes) : 'Not loaded'}</div></div>
     <button class="btn" id="setLoadBtn">${engine ? 'Replace / unload' : 'Load'}</button></div>
+  <div class="set-row"><div>Show prompt (debug)<div class="set-desc">Display the exact system prompt sent to the model above each answer</div></div>${switchHtml('showPrompt')}</div>
   <div class="set-sec">Appearance</div>
   <div class="seg" data-seg="theme">${[['system','System'],['light','Light'],['dark','Dark']].map(([k, l]) =>
     `<button data-seg-val="${k}" class="${settings.theme === k ? 'active' : ''}">${l}</button>`).join('')}</div>
@@ -603,8 +606,8 @@ async function loadModelFile(file) {
 /* ---------------- prompt building ---------------- */
 function systemBody(conv) {
   const parts = [];
-  if (settings.identity) parts.push(IDENTITY_PROMPT);
   if (conv.reasoning && conv.reasoning !== 'off') parts.push('Reasoning: ' + conv.reasoning);
+  if (settings.identity) parts.push(IDENTITY_PROMPT);
   if (settings.customSystem.trim()) parts.push(settings.customSystem.trim());
   if (conv.mode === 'work' && settings.template === 'llama') {
     parts.push('You are in Work mode. Break the task into steps, use tools to compute, verify, and ' +
@@ -805,6 +808,7 @@ async function generateResponse(conv, assistantMsg, userText) {
   let decodeMs = 0, decodeTokens = 0;
   const stopStrings = settings.template === 'qa' ? ['\nQ:'] : settings.template === 'plain' ? ['\nUser:'] : [];
   assistantMsg.parts = [{ type: 'text', text: '' }];
+  assistantMsg.debugPrompt = systemBody(conv);
   const msgIdx = conv.messages.indexOf(assistantMsg);
   let lastRender = 0;
   const renderNow = force => {
