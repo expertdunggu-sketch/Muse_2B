@@ -232,3 +232,13 @@ textarea.set-text{width:100%;border:1px solid var(--border);border-radius:11px;p
   #modelBtn .mb-sub{display:none}
   #modeToggle button{padding:5px 13px}
 }
+
+/* thinking block (ChatGPT-style) */
+.thinking { border-left: 3px solid var(--border, #d9d9e3); margin: 4px 0 12px; padding-left: 12px; }
+.thinking-head { display: flex; align-items: center; gap: 6px; background: none; border: none;
+  cursor: pointer; color: var(--muted, #6e6e80); font-size: 14px; padding: 2px 0; }
+.thinking-head svg { width: 16px; height: 16px; }
+.thinking-head svg:last-child { transition: transform .15s; }
+.thinking.collapsed .thinking-head svg:last-child { transform: rotate(-90deg); }
+.thinking-body { color: var(--muted, #6e6e80); font-size: 15px; }
+.thinking.collapsed .thinking-body { display: none; }
