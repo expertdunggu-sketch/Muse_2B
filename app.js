@@ -569,8 +569,7 @@ async function loadModelFile(file) {
     if (engine) { engine.dispose(); engine = null; session = null; }
     const t0 = performance.now();
     const quantMode = resolvedPrecision();
-    const effCtx = IS_IOS ? Math.min(settings.ctxLen, 1024) : settings.ctxLen;
-    if (IS_IOS && settings.ctxLen > 1024) toast('Context capped at 1024 to protect iPhone memory');
+    const effCtx = settings.ctxLen;
     await keepAwake(true);
     engine = await E.GpuEngine.load(E.blobSource(file), {
       ctxLen: effCtx,
