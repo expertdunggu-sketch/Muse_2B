@@ -99,12 +99,13 @@ const DEFAULT_SETTINGS = {
   theme: 'system', template: 'llama', identity: true, customSystem: '',
   reasoningChat: 'medium', reasoningWork: 'high',
   budgetForcing: true, budgetMedium: 512, budgetHigh: 1536,
-  temperature: 0.7, topP: 0.9, topK: 40, repetitionPenalty: 1.05,
+  temperature: 0.25, topP: 0.95, topK: 40, repetitionPenalty: 1.05,
   maxTokensChat: 1024, maxTokensWork: 4096, seed: -1,
   ctxLen: 4096, toolApproval: 'auto', maxToolRounds: 8, precision: 'auto', showPrompt: false,
 };
 let settings = Object.assign({}, DEFAULT_SETTINGS);
 try { Object.assign(settings, JSON.parse(localStorage.getItem('hybrid2b.settings') || '{}')); } catch (e) {}
+if (settings._samplingV !== 2) { settings.temperature = 0.25; settings.topP = 0.95; settings._samplingV = 2; }
 let conversations = [];
 try { conversations = JSON.parse(localStorage.getItem('hybrid2b.convs') || '[]'); } catch (e) {}
 let activeConvId = null;
