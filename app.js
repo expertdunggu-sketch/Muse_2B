@@ -264,12 +264,18 @@ function thinkingHtml(think, streaming, hasAnswer) {
   const label = streaming && !hasAnswer ? 'Thinking…' : 'Reasoning';
   const collapsed = hasAnswer && !streaming ? ' collapsed' : '';
   return `<div class="thinking${collapsed}">
-    <button class="thinking-head" data-think-toggle>${ICONS.brain}<span>${label}</span>${ICONS.chevD}</button>
+    <button class="thinking-head" data-think-toggle>${ICONS.brain}<span class="${streaming && !hasAnswer ? 'shimmer' : ''}">${label}</span>${ICONS.chevD}</button>
     <div class="thinking-body md">${renderMarkdown(think)}</div></div>`;
+}
+const _enteredMsgs = new WeakSet();
+function enterCls(msg) {
+  if (_enteredMsgs.has(msg)) return '';
+  _enteredMsgs.add(msg);
+  return ' enter';
 }
 function messageHtml(msg, idx) {
   if (msg.role === 'user') {
-    return `<div class="msg user" data-msg="${idx}">
+    return `<div class="msg user${enterCls(msg)}" data-msg="${idx}">
       <div class="user-bubble">${esc(msg.content)}</div>
       <div class="msg-actions">
         <button data-act="copy" data-idx="${idx}" title="Copy">${ICONS.copy}</button>
@@ -291,7 +297,7 @@ function messageHtml(msg, idx) {
   const meta = msg.meta ? `<div class="msg-meta">${esc(msg.meta)}</div>` : '';
   const dbg = (settings.showPrompt && msg.debugPrompt)
     ? `<details class="dbg-prompt"><summary>system prompt</summary><pre>${esc(msg.debugPrompt)}</pre></details>` : '';
-  return `<div class="msg assistant" data-msg="${idx}">
+  return `<div class="msg assistant${enterCls(msg)}" data-msg="${idx}">
     <div class="avatar">H</div>
     <div class="assistant-body">${dbg}${body}${meta}
       <div class="msg-actions">
@@ -408,7 +414,7 @@ function switchHtml(key) {
   return `<label class="switch"><input type="checkbox" data-set-bool="${key}" ${settings[key] ? 'checked' : ''}><span class="track"></span></label>`;
 }
 function sliderHtml(key, label, min, max, step) {
-  return `<div class="slider-row"><div class="sl-head"><span>${label}</span>
+  return `<div class="slider-row"><div class="sl-head"><span class="${streaming && !hasAnswer ? 'shimmer' : ''}">${label}</span>
     <span class="sl-val" id="slv-${key}">${settings[key]}</span></div>
     <input type="range" data-set-num="${key}" min="${min}" max="${max}" step="${step}" value="${settings[key]}"></div>`;
 }
