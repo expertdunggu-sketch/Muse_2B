@@ -1,8 +1,8 @@
 {
-  "name": "Hybrid 2B — 온디바이스 AI",
+  "name": "Hybrid 2B — On-device AI",
   "short_name": "Hybrid 2B",
-  "description": "Parallel Hybrid 2B 모델 온디바이스 Chat/Work 웹앱",
-  "lang": "ko",
+  "description": "On-device Chat/Work web app for the Parallel Hybrid 2B model",
+  "lang": "en",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
