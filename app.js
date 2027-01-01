@@ -263,6 +263,15 @@ function splitThinking(text, reasoning, streaming) {
     return { think: text, answer: '' };
   return { think: '', answer: text };
 }
+// 답이 추론을 참조해야만 이해되는 짧은 확인 문장인지 판정 (예: "This confirms that...")
+// 이런 답은 접힌 Reasoning 없이는 맥락이 없으므로, 생성 직후 한 번 다시 쓰게 한다.
+function isReferentialAnswer(text) {
+  const t = (text || '').trim();
+  if (!t || t.length > 240) return false;
+  return /^(this|that|it|these|those)\s+(confirms?|shows?|means?|proves?|demonstrates?|indicates?|implies?|gives?|yields?|verifies?)\b/i.test(t)
+    || /^(therefore|thus|hence|consequently|so)[,\s]/i.test(t)
+    || /^(따라서|그러므로|이는|이것은|그\s*결과)/.test(t);
+}
 function thinkingHtml(think, streaming, hasAnswer) {
   const label = streaming && !hasAnswer ? 'Thinking…' : 'Reasoning';
   const collapsed = hasAnswer && !streaming ? ' collapsed' : '';
@@ -867,7 +876,7 @@ async function generateResponse(conv, assistantMsg, userText) {
       : conv.reasoning === 'high' ? settings.budgetHigh : 0) : 0;
   const rng = settings.seed >= 0 ? E.mulberry32(settings.seed + conv.messages.length) : null;
   const recent = [];
-  let generated = 0, toolRounds = 0, forced = false;
+  let generated = 0, toolRounds = 0, forced = false, rewroteAnswer = false;
   let decodeMs = 0, decodeTokens = 0;
   const stopStrings = settings.template === 'qa' ? ['\nQ:'] : settings.template === 'plain' ? ['\nUser:'] : [];
   assistantMsg.parts = [];
@@ -1000,6 +1009,53 @@ async function generateResponse(conv, assistantMsg, userText) {
       textPart.text += '\n```json\n' + toolText.trim() + '\n```';
       session.needsEot = true;
       break;
+    }
+    // 답이 "This confirms..."식 참조 문장이면 접힌 추론 없이는 맥락이 없다.
+    // 프롬프트 지시만으로는 학습 포맷을 못 이길 수 있어, 같은 세션에서 한 번
+    // 다시 쓰게 해 답 채널만 교체한다 (추론 채널은 그대로).
+    if (!inTool && !rewroteAnswer && conv.mode === 'chat' && settings.template === 'llama'
+        && thinkPart && thinkPart.text.trim() && isReferentialAnswer(answerPart.text)
+        && (endToken === sp.eot_id || endToken === sp.end_of_text)) {
+      rewroteAnswer = true;
+      const original = answerPart.text;
+      try {
+        const suffix = [sp.eot_id, ...turnTokens('user',
+          'Restate the final answer so it stands on its own without the solution above. ' +
+          'Name what the result is (for example, "The solutions of the equation are ..."). ' +
+          'Do not say "This confirms" and do not refer to the solution. ' +
+          'Give only the restated final answer.'), ...assistantHeaderTokens()];
+        if (engine.pos + suffix.length + 8 < engine.ctxLen) {
+          let rlogits = await prefill(suffix, 'Restating answer');
+          const rdec = engine.tokenizer.makeStreamDecoder();
+          let rtext = '';
+          for (let i = 0; i < 220; i++) {
+            if (stopRequested) break;
+            const rtok = E.sampleToken(rlogits, settings, recent, rng);
+            recent.push(rtok); if (recent.length > 512) recent.shift();
+            if (rtok === sp.eot_id || rtok === sp.end_of_text || rtok === sp.eom_id) break;
+            generated++; decodeTokens++;
+            const t1 = performance.now();
+            rtext += rdec.push(rtok);
+            const cleaned = rtext.replace(/^\s*Answer:\s*/, '');
+            if (cleaned.trim()) { answerPart.text = cleaned; renderNow(false); }
+            if (engine.pos >= engine.ctxLen - 1) break;
+            rlogits = await engine.forward(rtok, true);
+            decodeMs += performance.now() - t1;
+          }
+          rtext += rdec.flush();
+          const finalText = rtext.replace(/^\s*Answer:\s*/, '').trim();
+          if (finalText && (!isReferentialAnswer(finalText) || finalText.length > original.length)) {
+            answerPart.text = finalText;
+            assistantMsg.meta = (assistantMsg.meta || '') + ' Answer restated for context.';
+          } else {
+            answerPart.text = original;
+          }
+          renderNow(true);
+        }
+      } catch (e) {
+        answerPart.text = original;
+        if (e.message !== '__STOPPED__') throw e;
+      }
     }
     session.needsEot = endToken !== sp.eot_id;
     if (endToken === 'maxtokens') assistantMsg.meta = (assistantMsg.meta || '') + ' Max tokens reached.';
