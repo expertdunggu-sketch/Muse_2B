@@ -301,7 +301,8 @@ function messageHtml(msg, idx) {
           body += `<div class="md">${renderMarkdown(p.text.trim())}</div>`;
         }
       } else {
-        body += thinkingHtml(p.text, msg.streaming, hasAnswer);
+        const ansLen = parts.filter(q=>q.type==='answer').reduce((a,q)=>a+q.text.length,0);
+        body += thinkingHtml(p.text, msg.streaming, hasAnswer && ansLen > 120);
       }
     }
     else if ((p.type === 'answer' || p.type === 'text') && p.text) {
