@@ -662,7 +662,13 @@ async function loadModelFile(file) {
 /* ---------------- prompt building ---------------- */
 function systemBody(conv) {
   const parts = [];
-  if (conv.reasoning && conv.reasoning !== 'off') parts.push('Reasoning: ' + conv.reasoning);
+  if (conv.reasoning && conv.reasoning !== 'off') {
+    parts.push('Reasoning: ' + conv.reasoning);
+    if (conv.reasoning !== 'low') parts.push(
+      'Write your solution first. Then write "Answer:" followed by a complete, self-contained final answer ' +
+      'that restates the question\'s result in full, so it makes sense on its own without reading the solution. ' +
+      'Never refer to the solution above (no "This confirms...", "Therefore..." alone); state the actual result directly.');
+  }
   if (settings.identity) parts.push(IDENTITY_PROMPT);
   if (settings.customSystem.trim()) parts.push(settings.customSystem.trim());
   if (conv.mode === 'work' && settings.template === 'llama') {
@@ -673,7 +679,7 @@ function systemBody(conv) {
   return parts.join('\n\n');
 }
 function systemKey(conv) {
-  return JSON.stringify([conv.mode, conv.reasoning, settings.template, settings.identity, settings.customSystem]);
+  return JSON.stringify([conv.mode, conv.reasoning, settings.template, settings.identity, settings.customSystem, 'ans-v2']);
 }
 function turnTokens(role, text) {
   const tok = engine.tokenizer, sp = engine.special;
