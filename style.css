@@ -474,3 +474,7 @@ body::after{width:48vmax;height:48vmax;bottom:-20vmax;left:-14vmax;
 .thinking-inner p:last-child{margin-bottom:0}
 .thinking.collapsed{padding-top:6px;padding-bottom:6px}
 .thinking.collapsed .thinking-body{grid-template-rows:0fr;opacity:0;margin-top:0}
+
+/* Safari-proof collapse */
+.thinking.collapsed .thinking-body{height:0!important;min-height:0!important;overflow:hidden!important;margin:0!important;opacity:0}
+.thinking.collapsed{margin-bottom:10px}
