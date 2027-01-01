@@ -268,7 +268,7 @@ function thinkingHtml(think, streaming, hasAnswer) {
   const collapsed = hasAnswer && !streaming ? ' collapsed' : '';
   return `<div class="thinking${collapsed}">
     <button class="thinking-head" data-think-toggle>${ICONS.brain}<span class="${streaming && !hasAnswer ? 'shimmer' : ''}">${label}</span>${ICONS.chevD}</button>
-    <div class="thinking-body md">${renderMarkdown(think)}</div></div>`;
+    <div class="thinking-body"><div class="thinking-inner md">${renderMarkdown(think)}</div></div></div>`;
 }
 const _enteredMsgs = new WeakSet();
 function enterCls(msg) {
