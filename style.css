@@ -466,3 +466,11 @@ body::after{width:48vmax;height:48vmax;bottom:-20vmax;left:-14vmax;
   #modeToggle button{min-width:64px;padding:5px 10px}
   #modelBtn{font-size:14px;padding:7px 6px}
 }
+
+/* thinking collapse: no leftover blank space */
+.thinking-body{display:grid;grid-template-rows:1fr;opacity:1;margin-top:4px;
+  transition:grid-template-rows .8s var(--spring),opacity .45s var(--ease),margin .5s var(--ease)}
+.thinking-inner{overflow:hidden;min-height:0}
+.thinking-inner p:last-child{margin-bottom:0}
+.thinking.collapsed{padding-top:6px;padding-bottom:6px}
+.thinking.collapsed .thinking-body{grid-template-rows:0fr;opacity:0;margin-top:0}
