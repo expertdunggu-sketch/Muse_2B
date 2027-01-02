@@ -478,3 +478,42 @@ body::after{width:48vmax;height:48vmax;bottom:-20vmax;left:-14vmax;
 /* Safari-proof collapse */
 .thinking.collapsed .thinking-body{height:0!important;min-height:0!important;overflow:hidden!important;margin:0!important;opacity:0}
 .thinking.collapsed{margin-bottom:10px}
+
+/* ============ Motion v4: scrim fix + fluid UI ============ */
+#scrim{z-index:35;background:rgba(16,18,28,.28)}
+@media (max-width:900px){#sidebar{z-index:66}}
+button{transition:transform .45s var(--spring-snappy),background .25s var(--ease),color .25s var(--ease),opacity .25s var(--ease),box-shadow .35s var(--ease)}
+button:active{transform:scale(.94)}
+.icon-btn:hover{transform:translateY(-1px)}
+.icon-btn:active{transform:scale(.9)}
+.conv-item{transition:transform .5s var(--spring),background .25s var(--ease),opacity .3s var(--ease)}
+.conv-item:hover{transform:translateX(3px)}
+.conv-item:active{transform:scale(.98)}
+#newChatBtn{transition:transform .5s var(--spring),background .25s var(--ease)}
+#newChatBtn:hover{transform:translateX(2px)}
+#newChatBtn:active{transform:scale(.97)}
+#composer{transition:box-shadow .5s var(--ease),transform .6s var(--spring),border-color .3s var(--ease)}
+#composer:focus-within{transform:translateY(-2px);box-shadow:0 18px 44px rgba(30,40,90,.16)}
+.pill{transition:transform .5s var(--spring-snappy),background .25s var(--ease)}
+.pill:active{transform:scale(.93)}
+#sendBtn{transition:transform .55s var(--spring-snappy),opacity .3s var(--ease),background .3s var(--ease)}
+#sendBtn:not(:disabled):hover{transform:translateY(-1px) scale(1.05)}
+#sendBtn:not(:disabled):active{transform:scale(.88)}
+.chip{transition:transform .55s var(--spring),background .25s var(--ease),box-shadow .35s var(--ease)}
+.chip:hover{transform:translateY(-2px)}
+.chip:active{transform:scale(.96)}
+.msg{animation:msgIn .75s var(--spring) backwards}
+@keyframes msgIn{from{opacity:0;transform:translateY(14px) scale(.985);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}
+.popover{animation:popIn .55s var(--spring);transform-origin:top center}
+@keyframes popIn{from{opacity:0;transform:translateY(-6px) scale(.96);filter:blur(3px)}to{opacity:1;transform:none;filter:none}}
+.modal-card{animation:modalIn .7s var(--spring)}
+@keyframes modalIn{from{opacity:0;transform:translateY(18px) scale(.97);filter:blur(5px)}to{opacity:1;transform:none;filter:none}}
+#settingsDrawer{transition:transform .85s var(--spring)}
+#workspacePanel{transition:transform .85s var(--spring),width .85s var(--spring),opacity .4s var(--ease)}
+.thinking{transition:padding .6s var(--spring),margin .6s var(--spring),background .3s var(--ease)}
+.thinking-head svg{transition:transform .6s var(--spring-snappy)}
+.toast{animation:toastIn .65s var(--spring)}
+@keyframes toastIn{from{opacity:0;transform:translateY(12px) scale(.95)}to{opacity:1;transform:none}}
+#threadWrap{scroll-behavior:smooth}
+.msg.assistant.streaming .assistant-body{animation:none}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
