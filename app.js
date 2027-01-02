@@ -1188,7 +1188,6 @@ function init() {
   $('#modeChat').addEventListener('click', () => { if (currentMode() !== 'chat') newChat('chat'); });
   $('#modeWork').addEventListener('click', () => {
     if (currentMode() !== 'work') newChat('work');
-    $('#workspacePanel').classList.add('show');
   });
   $('#workspaceBtn').addEventListener('click', () => $('#workspacePanel').classList.toggle('show'));
   $('#wsClose').addEventListener('click', () => $('#workspacePanel').classList.remove('show'));
@@ -1436,7 +1435,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // --- scrim behind mobile sidebar / settings drawer ---
   const scrim = document.createElement('div');
   scrim.id = 'scrim';
-  document.body.appendChild(scrim);
+  document.getElementById('app').appendChild(scrim);
   const syncScrim = () => {
     const drawerOpen = $('#settingsDrawer').classList.contains('show');
     const sideOpen = innerWidth <= 900 && !$('#sidebar').classList.contains('hidden');
